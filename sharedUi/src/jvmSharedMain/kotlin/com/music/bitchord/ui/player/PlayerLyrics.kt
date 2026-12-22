@@ -22,6 +22,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -39,6 +40,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -1827,6 +1829,7 @@ internal fun LyricsPanel(
      * read from its top edge leaves most of the screen below the words.
      */
     centerFocus: Boolean = false,
+    conversationStyle: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val panelPlaying = isPlaying && active
@@ -1895,7 +1898,9 @@ internal fun LyricsPanel(
     val lyricsBlur by PlayerSettings.lyricsBlur.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
 
-    val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur &&
+    val chatEnabled by PlayerSettings.conversationLyrics.collectAsStateWithLifecycle()
+    val chat = conversationStyle && chatEnabled && isSynced
+    val glowing = !chat && !reduceAnimation && !reduceDynamicBlur && lyricsBlur &&
         renderEffectBlurSupported
 
     LaunchedEffect(listState) {
@@ -1967,10 +1972,10 @@ internal fun LyricsPanel(
     // Keyed to the track, not to [lines]: toggling the translation replaces
     // every line while the reader's place in the song is unchanged, and a reset
     // here would snap the panel back to the top mid-read.
-    var placed by remember(trackKey) { mutableStateOf(false) }
+    var placed by remember(trackKey, chat) { mutableStateOf(false) }
     // Unsynced text has no line to hold anywhere, and centred it would only
     // open with half a screen of nothing above the first verse.
-    val centered = centerFocus && isSynced
+    val centered = (centerFocus || chat) && isSynced
     // Where a row [size] tall has to sit, in the list's own item offsets, to be
     // the line being read: its top on the top padding, or its middle on the
     // middle of the viewport.
@@ -1990,7 +1995,7 @@ internal fun LyricsPanel(
     // browse on their own terms.
     // A newer line replaces an unfinished automatic scroll. Only a user's
     // browsing gesture should suspend following, not our own animation.
-    LaunchedEffect(focusLine, browsing, controlsOpen, active) {
+    LaunchedEffect(focusLine, browsing, controlsOpen, active, chat, reduceAnimation) {
         if (active && isSynced && !browsing &&
             focusLine >= 0 && focusLine in lines.indices
         ) {
@@ -2003,7 +2008,7 @@ internal fun LyricsPanel(
             // Keep the same anchor whether the playback controls are visible or hidden.
             val visible = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == focusLine }
             when {
-                !placed -> {
+                !placed || (chat && reduceAnimation) -> {
                     listState.scrollToItem(focusLine, scrollOffset = -focusOffset(0))
                     // The row's height is only known once it is laid out, and
                     // centring needs half of it.
@@ -2071,9 +2076,10 @@ internal fun LyricsPanel(
         return
     }
 
+    Box(modifier) {
     LazyColumn(
         state = listState,
-        modifier = modifier
+        modifier = Modifier.fillMaxSize()
             .bleedHorizontally(PLAYER_GUTTER)
             .nestedScroll(controlsOnScroll)
             .nestedScroll(keepScroll)
@@ -2098,7 +2104,7 @@ internal fun LyricsPanel(
             start = PLAYER_GUTTER - GLOW_ROOM,
             end = PLAYER_GUTTER - GLOW_ROOM,
         ),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+        verticalArrangement = Arrangement.spacedBy(if (chat) 9.dp else 0.dp),
     ) {
         itemsIndexed(lines) { index, line ->
             if (!isSynced && isGeniusSectionHeader(line.text)) {
@@ -2150,7 +2156,7 @@ internal fun LyricsPanel(
             val step = distance.coerceAtMost(falloff.lastIndex)
             val blur by animateDpAsState(
                 targetValue = when {
-                    !isSynced || reduceDynamicBlur || !lyricsBlur || browsing || isActive -> 0.dp
+                    chat || !isSynced || reduceDynamicBlur || !lyricsBlur || browsing || isActive -> 0.dp
                     else -> LINE_FALLOFF_BLUR[step.coerceAtMost(LINE_FALLOFF_BLUR.lastIndex)]
                 },
                 animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
@@ -2163,9 +2169,10 @@ internal fun LyricsPanel(
                     // Reading by hand is not following along: the stack flattens
                     // to one brightness so no row is being pointed at.
                     browsing -> BROWSING_ALPHA
+                    chat -> if (distance <= 1) .88f else .72f
                     else -> falloff[step]
                 },
-                animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
+                animationSpec = tween(if (chat && reduceAnimation) 0 else LYRIC_SETTLE_MS, easing = LYRIC_EASING),
                 label = "lyricAlpha",
             )
             if (line.isGap) {
@@ -2254,11 +2261,27 @@ internal fun LyricsPanel(
                 )
                 }
             } else {
-                val alignEnd = duet && line.alignment == LyricAlignment.End
+                // Keep real duet lanes. Single-voice songs alternate like messages,
+                // but preserve each language's text direction inside the bubble.
+                val alignEnd = if (duet) line.alignment == LyricAlignment.End else chat && index % 2 == 1
+                val map = if (chat) ConversationMotion.mapVariant(index) else 0
+                val beats = remember(line, chat) {
+                    if (chat) ConversationMotion.beats(line.timeMs, line.words.map { it.startMs })
+                    else longArrayOf()
+                }
+                val bubbleShape = if (chat) RoundedCornerShape(
+                    topStart = 23.dp, topEnd = 23.dp,
+                    bottomStart = if (alignEnd) 23.dp else 6.dp,
+                    bottomEnd = if (alignEnd) 6.dp else 23.dp,
+                ) else RoundedCornerShape(10.dp)
+                val bubbleBrush = remember(alignEnd) {
+                    if (alignEnd) Brush.verticalGradient(listOf(Color(0xFF075C79), Color(0xFF00455F)))
+                    else Brush.verticalGradient(listOf(Color(0xFF263A50), Color(0xFF182638)))
+                }
                 val style = if (isSynced) {
                     MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 34.sp,
-                        lineHeight = 41.sp,
+                        fontSize = if (chat) 25.sp else 34.sp,
+                        lineHeight = if (chat) 32.sp else 41.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
@@ -2292,11 +2315,12 @@ internal fun LyricsPanel(
                 val scale by animateFloatAsState(
                     targetValue = when {
                         pressed -> PRESSED_SCALE
-                        isActive -> 1f
+                        isActive || (chat && reduceAnimation) -> 1f
+                        chat -> .985f
                         else -> INACTIVE_SCALE
                     },
                     animationSpec = tween(
-                        durationMillis = if (pressed) 120 else LYRIC_SETTLE_MS,
+                        durationMillis = if (chat && reduceAnimation) 0 else if (pressed) 120 else LYRIC_SETTLE_MS,
                         easing = LYRIC_EASING,
                     ),
                     label = "lyricScale",
@@ -2318,12 +2342,17 @@ internal fun LyricsPanel(
                     // before the layer below so the row scales about the edge
                     // it is actually written from.
                     .padding(
-                        start = if (duet && alignEnd) DUET_LANE else 0.dp,
-                        end = if (duet && !alignEnd) DUET_LANE else 0.dp,
+                        start = if (chat && alignEnd) 42.dp else if (duet && alignEnd) DUET_LANE else 0.dp,
+                        end = if (chat && !alignEnd) 42.dp else if (duet && !alignEnd) DUET_LANE else 0.dp,
                     )
                     .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
+                        // Only the sung row reads the playhead for its bubble.
+                        // Transform the layer; do not remeasure/compose per word.
+                        val pulse = if (chat && isActive && active && !browsing && !reduceAnimation) {
+                            ConversationMotion.pulse(beats, clock.longValue)
+                        } else 0f
+                        scaleX = scale * (1f + .026f * pulse)
+                        scaleY = scale * (1f + .026f * pulse)
                         transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, 0.5f)
                         alpha = lineAlpha
                         // Held back against the list's own movement: the list
@@ -2336,7 +2365,7 @@ internal fun LyricsPanel(
                         // Rows with nothing to catch up on never read the clock
                         // at all, so a handover only invalidates the handful of
                         // layers that are actually fanning out.
-                        translationY = if (staggerDelay <= 0f) {
+                        translationY = -2.dp.toPx() * pulse + if (staggerDelay <= 0f || (chat && reduceAnimation)) {
                             0f
                         } else {
                             val elapsed = since.floatValue
@@ -2350,8 +2379,12 @@ internal fun LyricsPanel(
                                 )
                         }
                     }
-                    .blur(blur, BlurredEdgeTreatment.Unbounded)
-                    .clip(RoundedCornerShape(10.dp))
+                    .then(if (chat) Modifier else Modifier.blur(blur, BlurredEdgeTreatment.Unbounded))
+                    .clip(bubbleShape)
+                    .then(if (chat) Modifier
+                        .background(bubbleBrush, bubbleShape)
+                        .border(1.dp, if (alignEnd) Color(0xFF2598B3) else Color(0xFF64788D).copy(alpha = .48f), bubbleShape)
+                        else Modifier)
                     // The chosen lines are marked on the row itself rather
                     // than with a mark beside it: a lane down the side would
                     // have to be reserved for every line whether or not
@@ -2453,6 +2486,7 @@ internal fun LyricsPanel(
                 }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column(modifier = shape) {
+                    if (map != 0) ConversationMapAccent(map)
                     PanelVoice(
                         line = line,
                         clock = clock,
@@ -2466,7 +2500,10 @@ internal fun LyricsPanel(
                         room = GLOW_ROOM,
                         alignEnd = alignEnd,
                         laneLocked = duet,
-                        modifier = Modifier.fillMaxWidth(),
+                        rise = !chat && !reduceAnimation,
+                        feather = !chat && !reduceAnimation,
+                        readableTail = chat,
+                        modifier = Modifier.fillMaxWidth().then(if (chat) Modifier.padding(horizontal = 3.dp) else Modifier),
                     )
                     // A line the service handed back unchanged ("falling
                     // down" in a Korean song) gets no second copy of itself.
@@ -2484,11 +2521,13 @@ internal fun LyricsPanel(
                             alignEnd = alignEnd,
                             laneLocked = true,
                             rise = false,
+                            feather = !chat && !reduceAnimation,
+                            readableTail = chat,
                             // Only the rows actually in front of the reader get the
                             // particle pass. Sixty rows' worth of glyph boxes is a
                             // layout walk per frame for text nobody is looking at.
                             translationProgress = translationProgress.takeIf {
-                                if (isSynced) abs(index - focusLine) <= 1 else index < 4
+                                if (chat) false else if (isSynced) abs(index - focusLine) <= 1 else index < 4
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2526,6 +2565,8 @@ internal fun LyricsPanel(
                                 alignEnd = alignEnd,
                                 laneLocked = duet,
                                 rise = false,
+                                feather = !chat && !reduceAnimation,
+                                readableTail = chat,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     // No top inset: the lead's own bottom room is
@@ -2568,6 +2609,10 @@ internal fun LyricsPanel(
             }
         }
     }
+    if (chat) {
+        ConversationEdgeGlow(clock, moving = panelPlaying && !reduceAnimation, modifier = Modifier.matchParentSize())
+    }
+    }
 }
 
 /**
@@ -2604,8 +2649,11 @@ private fun PanelVoice(
      * movement competes with the line being read and makes the row look busy.
      */
     rise: Boolean = true,
+    feather: Boolean = true,
+    readableTail: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val unsungAlpha = if (readableTail) .68f else UNSUNG_ALPHA
     // Vazirmatn for Persian/Arabic-script lines; Latin lines keep the player's font.
     val arabicScript = remember(line.text) { usesArabicScript(line.text) }
     val lyricStyle = if (arabicScript) {
@@ -2623,7 +2671,7 @@ private fun PanelVoice(
         // popped up to meet the rest of it in a single frame. Animating the
         // tail instead lets a finished line close up as it dims away.
         val tail by animateFloatAsState(
-            targetValue = if (sung) 1f else UNSUNG_ALPHA,
+            targetValue = if (sung) 1f else unsungAlpha,
             label = "lyricTail",
         )
         SweptLyricLine(
@@ -2634,7 +2682,7 @@ private fun PanelVoice(
             modifier = modifier,
             glowAlpha = glowAlpha,
             glowRoom = room,
-            feather = isActive,
+            feather = isActive && feather,
             rise = rise,
             alignEnd = alignEnd,
             laneLocked = laneLocked,
@@ -2647,7 +2695,7 @@ private fun PanelVoice(
         // browsing or picking; only the unfocused-row blur is removed there.
         // Non-active lines get the same dim tail as when not browsing.
         val tail by animateFloatAsState(
-            targetValue = if (sung) 1f else UNSUNG_ALPHA,
+            targetValue = if (sung) 1f else unsungAlpha,
             label = "lyricTail",
         )
         SweptLyricLine(
@@ -2658,7 +2706,7 @@ private fun PanelVoice(
             modifier = modifier,
             glowAlpha = glowAlpha,
             glowRoom = room,
-            feather = isActive,
+            feather = isActive && feather,
             rise = rise,
             alignEnd = alignEnd,
             laneLocked = laneLocked,
@@ -2676,7 +2724,7 @@ private fun PanelVoice(
         // yet" looks like, or changing provider changes the panel rather than
         // the words. Lyrics with no timing at all are all "now", and stay lit.
         val lit by animateFloatAsState(
-            targetValue = if (!synced || sung || isActive) 1f else UNSUNG_ALPHA,
+            targetValue = if (!synced || sung || isActive) 1f else unsungAlpha,
             label = "lyricLit",
         )
         var layout by remember(line.text) { mutableStateOf<TextLayoutResult?>(null) }

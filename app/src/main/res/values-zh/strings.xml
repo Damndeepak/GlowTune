@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">正在播放</string>
     <string name="download_channel_name">下载</string>
     <string name="download_channel_description">正在保存到你的音乐文件夹的歌曲</string>
@@ -530,7 +530,7 @@
     <string name="lyrics_share_image">图片</string>
     <string name="lyrics_share_saving">正在保存…</string>
     <string name="lyrics_share_gradient">渐变</string>
-    <string name="lyrics_share_show_logo">显示 BitChord 标志</string>
+    <string name="lyrics_share_show_logo">显示 GlowTune 标志</string>
     <string name="listening_shape">你的收听规律</string>
     <string name="member_since">加入时间</string>
     <string name="member_since_value">加入时间：%1$s</string>
@@ -1709,4 +1709,19 @@
     <string name="connect_addon_already">%1$s已存在</string>
     <string name="connect_addon_failed">无法添加%1$s</string>
     <string name="connect_footer">适用于同一 Wi-Fi 或以太网、本手机的热点以及 USB 网络共享。已配对的电脑会自动重新连接，即使重启或 IP 地址变更后也一样。</string>
+    <string name="glowtune_clip_1080">1080p · 30 帧/秒</string>
+    <string name="glowtune_clip_720">720p · 60 帧/秒</string>
+    <string name="glowtune_clip_format_note">适合手机的 MP4。预览与保存的视频使用相同的歌词布局。</string>
+    <string name="glowtune_clip_canvas_note">适合手机的 MP4。如果动态封面的原始帧率较低，将保留原始帧率。</string>
+    <string name="glowtune_clip_fallback">已使用兼容的 720p · 30 帧/秒配置保存。</string>
+    <string name="glowtune_clip_failed">无法导出或分享片段。请尝试 720p，或移除音频后重试。</string>
+    <string name="glowtune_clip_audio">添加自己的音频（可选）</string>
+    <string name="glowtune_clip_remove_audio">移除音频</string>
+    <string name="glowtune_clip_silent">无声片段。请在 Instagram 中添加音乐，或选择你拥有版权或有权分享的音频。</string>
+    <string name="glowtune_clip_audio_note">请选择同一完整录音以同步歌词。只导出你有权分享的音频。</string>
+    <string name="glowtune_clip_glow">导出的快拍使用发光效果</string>
+    <string name="glowtune_clip_share_instagram">Instagram 快拍</string>
+    <string name="glowtune_clip_instagram_note">在支持的情况下打开快拍。如果 Instagram 未打开编辑器，请保存片段并在快拍中选择它。</string>
+    <string name="glowtune_conversation_lyrics">GlowTune 歌词</string>
+    <string name="glowtune_conversation_lyrics_subtitle">动态聊天气泡、动态文字和霓虹边缘</string>
 </resources>

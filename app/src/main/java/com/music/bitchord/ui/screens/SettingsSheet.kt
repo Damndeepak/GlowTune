@@ -267,6 +267,7 @@ fun SettingsScreen(
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val conversationLyrics by AppSettings.conversationLyrics.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val disableArtistVideo by AppSettings.disableArtistVideo.collectAsStateWithLifecycle()
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
@@ -1559,6 +1560,21 @@ fun SettingsScreen(
             // sources are third-party services being reached on the user's
             // connection — which is the part worth being able to narrow.
             if (syncedLyrics) {
+                val conversationTitle = stringResource(R.string.glowtune_conversation_lyrics)
+                row(conversationTitle, "lyrics", "glow", "conversation") {
+                    SettingsRow(
+                        icon = SfIcons.Language,
+                        title = conversationTitle,
+                        subtitle = stringResource(R.string.glowtune_conversation_lyrics_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = conversationLyrics,
+                                onCheckedChange = AppSettings::setConversationLyrics,
+                            )
+                        },
+                        onClick = { AppSettings.setConversationLyrics(!conversationLyrics) },
+                    )
+                }
                 val lyricsBlurTitle = stringResource(R.string.blur_unfocused_lyrics)
                 row(lyricsBlurTitle, "lyrics", "blur") {
                     SettingsRow(

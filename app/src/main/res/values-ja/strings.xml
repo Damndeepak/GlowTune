@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">再生中</string>
     <string name="download_channel_name">ダウンロード</string>
     <string name="download_channel_description">ミュージックフォルダに保存中の曲</string>
@@ -530,7 +530,7 @@
     <string name="lyrics_share_image">画像</string>
     <string name="lyrics_share_saving">保存中…</string>
     <string name="lyrics_share_gradient">グラデーション</string>
-    <string name="lyrics_share_show_logo">BitChordのロゴを表示</string>
+    <string name="lyrics_share_show_logo">GlowTuneのロゴを表示</string>
     <string name="listening_shape">あなたの再生パターン</string>
     <string name="member_since">登録日</string>
     <string name="member_since_value">登録日：%1$s</string>
@@ -1710,4 +1710,19 @@
     <string name="connect_addon_already">%1$sはすでに追加されています</string>
     <string name="connect_addon_failed">%1$sを追加できませんでした</string>
     <string name="connect_footer">同じWi-FiまたはEthernetネットワーク、このスマートフォンのテザリング、USBテザリングで利用できます。ペア設定したPCは、再起動やIPアドレスの変更後も自動で再接続します。</string>
+    <string name="glowtune_clip_1080">1080p · 30 fps</string>
+    <string name="glowtune_clip_720">720p · 60 fps</string>
+    <string name="glowtune_clip_format_note">スマートフォン向けMP4。プレビューと保存した動画の歌詞レイアウトは同じです。</string>
+    <string name="glowtune_clip_canvas_note">スマートフォン向けMP4。動くアートワークのフレームレートが低い場合は、元のレートを維持します。</string>
+    <string name="glowtune_clip_fallback">互換性重視の720p · 30 fpsプロファイルで保存しました。</string>
+    <string name="glowtune_clip_failed">クリップをエクスポートまたは共有できませんでした。720pにするか、音声を削除して再試行してください。</string>
+    <string name="glowtune_clip_audio">自分の音声を追加（任意）</string>
+    <string name="glowtune_clip_remove_audio">音声を削除</string>
+    <string name="glowtune_clip_silent">無音のクリップです。Instagramで音楽を追加するか、ご自身の音声、または共有許可のある音声を選んでください。</string>
+    <string name="glowtune_clip_audio_note">歌詞を同期するには、同じ録音の完全版を選択してください。共有許可のある音声だけをエクスポートしてください。</string>
+    <string name="glowtune_clip_glow">エクスポートしたストーリーに発光効果</string>
+    <string name="glowtune_clip_share_instagram">Instagramストーリー</string>
+    <string name="glowtune_clip_instagram_note">対応している場合はストーリーを開きます。Instagramで編集画面が開かない場合は、クリップを保存してストーリーで選択してください。</string>
+    <string name="glowtune_conversation_lyrics">GlowTuneの歌詞</string>
+    <string name="glowtune_conversation_lyrics_subtitle">動く吹き出し、文字のアニメーション、ネオンの縁取り</string>
 </resources>

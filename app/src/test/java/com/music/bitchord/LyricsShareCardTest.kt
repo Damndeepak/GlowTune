@@ -5,6 +5,8 @@ import com.music.bitchord.ui.player.SHARE_CARD_CHAR_BUDGET
 import com.music.bitchord.ui.player.fitsOnCard
 import com.music.bitchord.ui.player.isRtl
 import com.music.bitchord.ui.player.shareTimeline
+import com.music.bitchord.ui.player.coverSlices
+import com.music.bitchord.ui.player.LyricsClipProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -19,6 +21,29 @@ import org.junit.Test
 class LyricsShareCardTest {
     /** At the length a line of a song usually has. */
     private val shortLine = "Nie dzwoń do mnie teraz, nie przeszkadzaj mi"
+
+    @Test fun coverCyclesCutOnlyTheLastSlice() {
+        assertEquals(listOf(8000L, 8000L, 3000L), coverSlices(19000L, 8000L))
+        assertEquals(19000L, coverSlices(19000L, 8000L).sum())
+        assertEquals(listOf(3000L), coverSlices(3000L, 8000L))
+        assertEquals(listOf(8000L, 8000L), coverSlices(16000L, 8000L))
+    }
+
+    @Test fun invalidCoverDurationsCannotGenerateRunawayLists() {
+        assertTrue(coverSlices(0L, 8000L).isEmpty())
+        assertTrue(coverSlices(10000L, 0L).isEmpty())
+        assertTrue(coverSlices(10000L, 100L).isEmpty())
+        assertTrue(coverSlices(181000L, 8000L).isEmpty())
+    }
+
+    @Test fun phoneProfilesUseEvenStoryDimensionsAndRealCadence() {
+        assertEquals(1080, LyricsClipProfile.STORY.maxWidth)
+        assertEquals(30, LyricsClipProfile.STORY.framesPerSecond)
+        assertEquals(720, LyricsClipProfile.SMOOTH.maxWidth)
+        assertEquals(60, LyricsClipProfile.SMOOTH.framesPerSecond)
+        assertEquals(720, LyricsClipProfile.COMPATIBLE.maxWidth)
+        assertEquals(30, LyricsClipProfile.COMPATIBLE.framesPerSecond)
+    }
 
     @Test fun fiveShortLinesStillFit() {
         var taken = 0

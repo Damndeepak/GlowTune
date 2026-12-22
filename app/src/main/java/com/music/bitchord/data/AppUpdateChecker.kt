@@ -122,6 +122,9 @@ object AppUpdateChecker {
 
     suspend fun check() = withContext(Dispatchers.IO) {
         runCatching {
+            // This separately installed GlowTune preview must never suggest an
+            // upstream BitChord APK with a different package/signature.
+            if (BuildConfig.APPLICATION_ID == "com.deepu.glowtune.dev") return@runCatching
             val prefix = BuildConfig.UPDATE_APK_PREFIX
             val abis = Build.SUPPORTED_ABIS.toList()
             val isTv = prefix == TV_APK_PREFIX

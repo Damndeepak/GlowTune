@@ -71,7 +71,8 @@ internal suspend fun renderLyricsShareCard(
     showLogo: Boolean = true,
     /** No backdrop: the card alone, to lay over a video of one. */
     transparent: Boolean = false,
-): Bitmap = lyricsCardPainter(context, card, story, showLogo, transparent).render(null)
+    storyGlow: Boolean = false,
+): Bitmap = lyricsCardPainter(context, card, story, showLogo, transparent, storyGlow).render(null)
 
 /**
  * The card laid out once, ready to be drawn at any moment of the song.
@@ -87,11 +88,12 @@ internal suspend fun lyricsCardPainter(
     story: Boolean = false,
     showLogo: Boolean = true,
     transparent: Boolean = false,
+    storyGlow: Boolean = false,
 ): LyricsCardPainter = withContext(Dispatchers.Default) {
     val type = Fonts(context)
     val cover = card.artworkUrl?.let { loadBitmap(context, it) }
     val layout = if (story) {
-        layoutStory(context, type, card, cover, showLogo, transparent)
+        layoutStory(context, type, card, cover, showLogo, transparent, storyGlow)
     } else {
         layoutCard(context, type, card, cover, showLogo, transparent)
     }
@@ -101,7 +103,46 @@ internal suspend fun lyricsCardPainter(
 /** A row of the passage, and where it sits on the card. */
 internal class PlacedRow internal constructor(val row: Row, val x: Float, val baseline: Float)
 
-internal class CardLayout internal constructor(val width: Int, val height: Int, val base: Bitmap, val rows: List<PlacedRow>)
+internal class CardLayout internal constructor(
+    val width: Int,
+    val height: Int,
+    val base: Bitmap,
+    val rows: List<PlacedRow>,
+    val bubbles: List<StoryBubble> = emptyList(),
+)
+
+internal class StoryBubble internal constructor(
+    val rows: List<PlacedRow>, val bounds: RectF?, val right: Boolean,
+)
+
+/** Place all wraps/translation of the same lyric inside one compact message
+ * bubble. The reading order is unchanged; alternating lanes are purely visual. */
+private fun placeStoryBubbles(plan: Plan, x: Float, top: Float, laneWidth: Float): List<StoryBubble> {
+    val groups = place(plan, x, top).groupBy { it.row.line }
+    var rank = 0
+    return groups.values.map { wraps ->
+        if (wraps.first().row.isGap) {
+            StoryBubble(wraps, null, false)
+        } else {
+            val right = rank++ % 2 == 1
+            val textWidth = wraps.maxOf { it.row.paint.measureText(it.row.text) }
+            val left = if (right) x + laneWidth - textWidth else x
+            val rows = wraps.map { placed ->
+                val rowWidth = placed.row.paint.measureText(placed.row.text)
+                PlacedRow(placed.row, left + if (placed.row.rtl) textWidth - rowWidth else 0f, placed.baseline)
+            }
+            val first = rows.first()
+            val last = rows.last()
+            StoryBubble(
+                rows,
+                RectF(left - 20f, first.baseline + first.row.paint.ascent() - 10f,
+                    left + textWidth + 20f, maxOf(first.baseline + first.row.paint.descent(),
+                        last.baseline + last.row.paint.descent()) + 10f),
+                right,
+            )
+        }
+    }
+}
 
 /** Places [plan]'s rows from [top] down, starting at [x], right-aligning RTL lines. */
 private fun place(plan: Plan, x: Float, top: Float): List<PlacedRow> {
@@ -195,6 +236,7 @@ private fun layoutStory(
     cover: Bitmap?,
     showLogo: Boolean,
     transparent: Boolean,
+    storyGlow: Boolean,
 ): CardLayout {
     val height = MAX_CARD_H
     val bitmap = Bitmap.createBitmap(CARD_W, height.roundToInt(), Bitmap.Config.ARGB_8888)
@@ -206,7 +248,7 @@ private fun layoutStory(
     // The song sits on its own lighter band across the foot of the card.
     val bandH = STORY_BAND_PAD * 2 + STORY_THUMB
     val lyricRoom = STORY_PANEL_MAX_H - STORY_PAD * 2 - bandH
-    val plan = fittestPlan(type, card.lines, lyricRoom, contentW, STORY_LADDER)
+    val plan = fittestPlan(type, card.lines, lyricRoom, contentW - 104f, STORY_LADDER)
     val panelH = STORY_PAD + plan.content + STORY_PAD + bandH
     val top = (height - panelH) / 2f
     val panel = RectF(left, top, left + STORY_PANEL_W, top + panelH)
@@ -268,7 +310,19 @@ private fun layoutStory(
         }
         canvas.drawText(BRAND, brandX, baseline, brand)
     }
-    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, top + STORY_PAD))
+    if (storyGlow) {
+        // Cached once, not blurred or reallocated on every animation frame.
+        val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 5f
+            shader = LinearGradient(0f, 0f, CARD_W.toFloat(), height,
+                0xAA21D7F8.toInt(), 0xAA9F7BFF.toInt(), Shader.TileMode.CLAMP)
+            setShadowLayer(16f, 0f, 0f, 0x555AB6FF)
+        }
+        canvas.drawRoundRect(12f, 12f, CARD_W - 12f, height - 12f, 24f, 24f, edge)
+    }
+    val bubbles = placeStoryBubbles(plan, x, top + STORY_PAD, contentW)
+    return CardLayout(bitmap.width, bitmap.height, bitmap, bubbles.flatMap { it.rows }, bubbles)
 }
 
 /**
@@ -297,6 +351,20 @@ internal class LyricsCardPainter internal constructor(
     val height: Int get() = layout.height
 
     private val basePaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val bubbleRim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2f
+    }
+    private val pulseStarts = lines.map { line ->
+        val start = line.startMs ?: line.timing?.timeMs
+        val candidates = line.timing?.words.orEmpty().filterIndexed { i, _ -> i % 3 == 0 }.map { it.startMs }
+        val starts = ArrayList<Long>()
+        (listOfNotNull(start) + candidates).sorted().forEach { at ->
+            if (starts.isEmpty() || at - starts.last() >= 360L) starts.add(at)
+        }
+        starts.toLongArray()
+    }
     private val scratch = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val fade = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
@@ -331,8 +399,12 @@ internal class LyricsCardPainter internal constructor(
     }
 
     /** The card at [positionMs] (track time; null for the still card), into [into] when given. */
-    fun render(positionMs: Long?, into: Bitmap? = null): Bitmap {
-        val bitmap = into ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    fun render(positionMs: Long?, into: Bitmap? = null): Bitmap =
+        renderScaled(positionMs, into ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888))
+
+    /** The same coordinates and drawing code for 720p, 1080p and small live
+     * previews; only the destination buffer size differs. */
+    fun renderScaled(positionMs: Long?, bitmap: Bitmap): Bitmap {
         bitmap.eraseColor(Color.TRANSPARENT)
         val canvas = if (cachedCanvasTarget === bitmap) {
             cachedCanvas!!
@@ -342,7 +414,10 @@ internal class LyricsCardPainter internal constructor(
                 cachedCanvasTarget = bitmap
             }
         }
+        val save = canvas.save()
+        canvas.scale(bitmap.width.toFloat() / width, bitmap.height.toFloat() / height)
         drawOn(canvas, positionMs)
+        canvas.restoreToCount(save)
         return bitmap
     }
 
@@ -350,7 +425,43 @@ internal class LyricsCardPainter internal constructor(
     fun drawOn(canvas: Canvas, positionMs: Long?) {
         canvas.drawBitmap(layout.base, 0f, 0f, basePaint)
         val activeRank = positionMs?.let(::activeRank) ?: -1f
-        for (placed in layout.rows) drawRow(canvas, placed, positionMs, activeRank)
+        if (layout.bubbles.isEmpty()) {
+            for (placed in layout.rows) drawRow(canvas, placed, positionMs, activeRank)
+        } else {
+            for (bubble in layout.bubbles) {
+                val bounds = bubble.bounds
+                if (bounds == null) {
+                    bubble.rows.forEach { drawRow(canvas, it, positionMs, activeRank) }
+                    continue
+                }
+                val line = bubble.rows.first().row.line
+                val lineRank = rank.getOrElse(line) { -1 }
+                val focus = if (positionMs == null) 1f
+                    else (1f - kotlin.math.abs(lineRank - activeRank)).coerceIn(0f, 1f)
+                val pulse = positionMs?.let { at ->
+                    val starts = pulseStarts[line]
+                    val search = starts.binarySearch(at)
+                    val i = if (search >= 0) search else -search - 2
+                    if (i < 0) 0f else {
+                        val t = ((at - starts[i]) / 340f).coerceIn(0f, 1f)
+                        val wave = kotlin.math.sin(t * Math.PI).toFloat()
+                        wave * wave
+                    }
+                } ?: 0f
+                val save = canvas.save()
+                canvas.translate(0f, -3f * pulse)
+                val scale = 1f + 0.018f * pulse
+                canvas.scale(scale, scale, if (bubble.right) bounds.right else bounds.left, bounds.centerY())
+                bubblePaint.color = if (bubble.right) 0xF3075876.toInt() else 0xEA243348.toInt()
+                bubblePaint.alpha = (180f + 65f * focus).roundToInt()
+                canvas.drawRoundRect(bounds, 26f, 26f, bubblePaint)
+                bubbleRim.color = if (bubble.right) 0x992CE2F8.toInt() else 0x667997B7
+                bubbleRim.alpha = (60f + 90f * focus).roundToInt()
+                canvas.drawRoundRect(bounds, 26f, 26f, bubbleRim)
+                bubble.rows.forEach { drawRow(canvas, it, positionMs, activeRank) }
+                canvas.restoreToCount(save)
+            }
+        }
     }
 
     /** Continuous cursor rank across the sung lines, easing smoothly during line changes. */
@@ -397,7 +508,9 @@ internal class LyricsCardPainter internal constructor(
         }
         val timing = line.timing
         val distance = kotlin.math.abs(lineRank.toFloat() - activeRank)
-        val alpha = row.paint.alpha * falloffAt(distance)
+        val alpha = row.paint.alpha * if (layout.bubbles.isEmpty()) falloffAt(distance)
+            else maxOf(0.72f, falloffAt(distance))
+        val unsungAlpha = if (layout.bubbles.isEmpty()) UNSUNG_ALPHA else 0.72f
         val start = line.startMs ?: timing?.timeMs ?: 0L
         val swept = timing != null && timing.isWordSynced
 
@@ -413,9 +526,9 @@ internal class LyricsCardPainter internal constructor(
                     val before = start - positionMs
                     if (before <= LINE_CROSSFADE_MS) {
                         val p = 1f - (before.toFloat() / LINE_CROSSFADE_MS).coerceIn(0f, 1f)
-                        UNSUNG_ALPHA + (1f - UNSUNG_ALPHA) * smootherstep(p)
+                        unsungAlpha + (1f - unsungAlpha) * smootherstep(p)
                     } else {
-                        UNSUNG_ALPHA
+                        unsungAlpha
                     }
                 }
                 positionMs <= lineEnd -> {
@@ -423,13 +536,13 @@ internal class LyricsCardPainter internal constructor(
                 }
                 else -> {
                     val fadeOut = ((positionMs - lineEnd).toFloat() / LINE_CROSSFADE_MS).coerceIn(0f, 1f)
-                    UNSUNG_ALPHA + (1f - UNSUNG_ALPHA) * (1f - smootherstep(fadeOut))
+                    unsungAlpha + (1f - unsungAlpha) * (1f - smootherstep(fadeOut))
                 }
             }
 
             scratch.set(row.paint)
             scratch.alpha = (alpha * lit).roundToInt()
-            if (lit > 0.6f && !row.isSub) {
+            if (lit > 0.6f && !row.isSub && layout.bubbles.isEmpty()) {
                 val glowAlpha = (alpha * (lit - 0.6f) / 0.4f * 0.4f).roundToInt().coerceIn(0, 255)
                 if (glowAlpha > 0) {
                     glow.set(row.paint)
@@ -460,9 +573,9 @@ internal class LyricsCardPainter internal constructor(
             0f
         }
         val overlayFactor = if (sung) 1f - smootherstep(fadeOut) else 1f
-        val lifts = !row.isSub
+        val lifts = !row.isSub && layout.bubbles.isEmpty()
 
-        // In the lead-in to this line, smoothly raise its base brightness from UNSUNG_ALPHA
+        // In the lead-in to this line, smoothly raise its base brightness from unsungAlpha
         // so that the upcoming line illuminates ahead of the vocal, making line changes unmistakable.
         val leadInProgress = if (positionMs < start) {
             val before = start - positionMs
@@ -470,7 +583,7 @@ internal class LyricsCardPainter internal constructor(
         } else {
             1f
         }
-        val baseAlphaFactor = UNSUNG_ALPHA + (1f - UNSUNG_ALPHA) * 0.45f * smootherstep(leadInProgress)
+        val baseAlphaFactor = unsungAlpha + (1f - unsungAlpha) * 0.45f * smootherstep(leadInProgress)
 
         // If the row hasn't started revealing yet, or if it has finished singing and
         // the lit overlay has completely faded out: draw base dim pass directly and return.
@@ -509,7 +622,7 @@ internal class LyricsCardPainter internal constructor(
                     canvas.clipRect(clipLeft, top, clipRight, bottom)
                     scratch.set(row.paint)
                     scratch.alpha = overlayAlpha.roundToInt().coerceIn(0, 255)
-                    drawPieces(canvas, placed, scratch, positionMs, timing, lifts, bloom = true)
+                    drawPieces(canvas, placed, scratch, positionMs, timing, lifts, bloom = layout.bubbles.isEmpty())
                     if (feather > 0.5f) {
                         fade.shader = LinearGradient(
                             edge - feather, 0f, edge, 0f,
@@ -528,7 +641,7 @@ internal class LyricsCardPainter internal constructor(
                     canvas.clipRect(0f, top, edge + feather, bottom)
                     scratch.set(row.paint)
                     scratch.alpha = overlayAlpha.roundToInt().coerceIn(0, 255)
-                    drawPieces(canvas, placed, scratch, positionMs, timing, lifts, bloom = true)
+                    drawPieces(canvas, placed, scratch, positionMs, timing, lifts, bloom = layout.bubbles.isEmpty())
                     if (feather > 0.5f) {
                         fade.shader = LinearGradient(
                             edge, 0f, edge + feather, 0f,
@@ -1045,7 +1158,7 @@ private const val CARD_MARGIN = 72f
 private const val CARD_CONTENT_W = CARD_W - CARD_MARGIN * 2
 
 private const val LOGO_GAP = 20f
-private const val BRAND = "BitChord"
+private const val BRAND = "GlowTune"
 
 /** Baseline of the mark at the top right, and just under it where the gap starts. */
 private const val HEADER_BASELINE = 132f
@@ -1179,7 +1292,7 @@ private val FIT_LADDER = floatArrayOf(96f, 88f, 80f, 72f, 64f, 56f, 50f, 44f, 38
 // ── The story ──────────────────────────────────────────────────────────────
 
 /** The card in the middle of the story: about 70% of the frame's width. */
-private const val STORY_PANEL_W = 760f
+private const val STORY_PANEL_W = 900f
 
 /** Tallest it grows, clear of a story app's header and reply bar. */
 private const val STORY_PANEL_MAX_H = 1280f

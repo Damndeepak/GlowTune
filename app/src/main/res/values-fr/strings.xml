@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">Lecture en cours</string>
     <string name="download_channel_name">Téléchargements</string>
     <string name="download_channel_description">Chansons enregistrées dans votre dossier Musique</string>
@@ -546,7 +546,7 @@
     <string name="lyrics_share_image">Image</string>
     <string name="lyrics_share_saving">Enregistrement…</string>
     <string name="lyrics_share_gradient">Dégradé</string>
-    <string name="lyrics_share_show_logo">Afficher le logo BitChord</string>
+    <string name="lyrics_share_show_logo">Afficher le logo GlowTune</string>
     <string name="listening_shape">Votre profil d\'écoute</string>
     <string name="member_since">Membre depuis</string>
     <string name="member_since_value">Membre depuis %1$s</string>
@@ -1744,4 +1744,19 @@
     <string name="connect_addon_already">%1$s est déjà présente</string>
     <string name="connect_addon_failed">Impossible d’ajouter %1$s</string>
     <string name="connect_footer">Fonctionne sur le même réseau Wi-Fi ou Ethernet, sur le point d’accès de ce téléphone et en partage de connexion USB. Un PC associé se reconnecte tout seul, même après un redémarrage ou un changement d’adresse IP.</string>
+    <string name="glowtune_clip_1080">1080p · 30 i/s</string>
+    <string name="glowtune_clip_720">720p · 60 i/s</string>
+    <string name="glowtune_clip_format_note">MP4 adapté au mobile. L’aperçu utilise la même mise en page des paroles que la vidéo enregistrée.</string>
+    <string name="glowtune_clip_canvas_note">MP4 adapté au mobile. Si la pochette animée a une cadence inférieure, elle conserve sa cadence d’origine.</string>
+    <string name="glowtune_clip_fallback">Enregistré avec le profil compatible 720p · 30 i/s.</string>
+    <string name="glowtune_clip_failed">Impossible d’exporter ou de partager le clip. Essayez en 720p ou retirez le son, puis réessayez.</string>
+    <string name="glowtune_clip_audio">Ajouter votre audio (facultatif)</string>
+    <string name="glowtune_clip_remove_audio">Retirer l’audio</string>
+    <string name="glowtune_clip_silent">Clip muet. Ajoutez de la musique dans Instagram ou choisissez un audio qui vous appartient ou que vous êtes autorisé à partager.</string>
+    <string name="glowtune_clip_audio_note">Choisissez le même enregistrement complet pour synchroniser les paroles. N’exportez que les contenus audio que vous êtes autorisé à partager.</string>
+    <string name="glowtune_clip_glow">Lueur sur la story exportée</string>
+    <string name="glowtune_clip_share_instagram">Story Instagram</string>
+    <string name="glowtune_clip_instagram_note">Ouvre les stories si cette fonction est prise en charge. Si Instagram n’ouvre pas l’éditeur, enregistrez le clip et sélectionnez-le dans les stories.</string>
+    <string name="glowtune_conversation_lyrics">Paroles GlowTune</string>
+    <string name="glowtune_conversation_lyrics_subtitle">Bulles de discussion animées, mots en mouvement et bordures néon</string>
 </resources>

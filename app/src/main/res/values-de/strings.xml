@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">Wird wiedergegeben</string>
     <string name="download_channel_name">Downloads</string>
     <string name="download_channel_description">Songs, die in deinem Musikordner gespeichert werden</string>
@@ -545,7 +545,7 @@
     <string name="lyrics_share_image">Bild</string>
     <string name="lyrics_share_saving">Wird gespeichert…</string>
     <string name="lyrics_share_gradient">Verlauf</string>
-    <string name="lyrics_share_show_logo">BitChord-Logo anzeigen</string>
+    <string name="lyrics_share_show_logo">GlowTune-Logo anzeigen</string>
     <string name="listening_shape">Dein Hörmuster</string>
     <string name="member_since">Mitglied seit</string>
     <string name="member_since_value">Mitglied seit %1$s</string>
@@ -1738,4 +1738,19 @@
     <string name="connect_addon_already">%1$s ist bereits vorhanden</string>
     <string name="connect_addon_failed">%1$s konnte nicht hinzugefügt werden</string>
     <string name="connect_footer">Funktioniert im selben WLAN- oder Ethernet-Netzwerk, über den Hotspot dieses Telefons und per USB-Tethering. Ein gekoppelter PC verbindet sich von selbst wieder, auch nach einem Neustart oder einem Wechsel der IP-Adresse.</string>
+    <string name="glowtune_clip_1080">1080p · 30 Bilder/s</string>
+    <string name="glowtune_clip_720">720p · 60 Bilder/s</string>
+    <string name="glowtune_clip_format_note">MP4 fürs Handy. Die Vorschau verwendet dasselbe Liedtext-Layout wie das gespeicherte Video.</string>
+    <string name="glowtune_clip_canvas_note">MP4 fürs Handy. Bei animiertem Cover bleibt eine niedrigere ursprüngliche Bildrate erhalten.</string>
+    <string name="glowtune_clip_fallback">Mit dem kompatiblen Profil 720p · 30 Bilder/s gespeichert.</string>
+    <string name="glowtune_clip_failed">Clip konnte nicht exportiert oder geteilt werden. Versuche es mit 720p oder entferne den Ton und versuche es erneut.</string>
+    <string name="glowtune_clip_audio">Eigenen Ton hinzufügen (optional)</string>
+    <string name="glowtune_clip_remove_audio">Ton entfernen</string>
+    <string name="glowtune_clip_silent">Stummer Clip. Füge in Instagram Musik hinzu oder wähle Audio aus, das dir gehört oder das du teilen darfst.</string>
+    <string name="glowtune_clip_audio_note">Wähle für synchronisierte Liedtexte dieselbe vollständige Aufnahme. Exportiere nur Audio, das du teilen darfst.</string>
+    <string name="glowtune_clip_glow">Leuchteffekt in exportierter Story</string>
+    <string name="glowtune_clip_share_instagram">Instagram-Story</string>
+    <string name="glowtune_clip_instagram_note">Öffnet Stories, wenn unterstützt. Öffnet Instagram den Editor nicht, speichere den Clip und wähle ihn in Stories aus.</string>
+    <string name="glowtune_conversation_lyrics">GlowTune-Liedtexte</string>
+    <string name="glowtune_conversation_lyrics_subtitle">Animierte Sprechblasen, bewegte Wörter und Neonränder</string>
 </resources>

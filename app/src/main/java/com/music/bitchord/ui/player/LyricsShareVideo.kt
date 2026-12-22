@@ -1,6 +1,8 @@
 package com.music.bitchord.ui.player
 
+import android.content.ClipData
 import android.content.ContentValues
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -16,24 +18,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DataSourceBitmapLoader
-import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
-import androidx.media3.transformer.DefaultAssetLoaderFactory
-import androidx.media3.transformer.DefaultDecoderFactory
-import com.music.bitchord.playback.AudioCache
-import com.music.bitchord.data.YtMusicRepository
-import com.music.bitchord.data.model.SearchFilter
-import com.music.bitchord.data.model.SearchResult
-import com.music.bitchord.data.model.Song
-import com.music.bitchord.data.sources.SourceRegistry
-import com.music.bitchord.data.sources.TrackMatcher
-import java.util.concurrent.ConcurrentHashMap
 import com.music.bitchord.data.DebugLog as Log
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.GaussianBlur
@@ -55,7 +40,6 @@ import com.music.bitchord.data.canvas.CanvasArtwork
 import java.io.File
 import java.util.Locale
 import kotlin.coroutines.resume
-import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -125,100 +109,126 @@ internal fun shareTimeline(lines: List<LyricsShareLine>): ShareTimeline? {
     return if (windows.isEmpty()) null else ShareTimeline(segments, windows, cursor)
 }
 
-/**
- * The lyrics card as an MP4, ready for a story.
- *
- * Under the card: the song's animated cover when [clip] is given — Spotify's
- * Canvas or Apple's motion artwork, cropped to the frame, blurred and dimmed a
- * little so white type stays legible — or else the player's backdrop, still.
- *
- * When the lines are synced the video is the song itself: the stretch of the
- * track the lines are sung over is cut from the song's YouTube Opus — see
- * [shareOpusFor] — and [painter] is asked for the card with each line lit as
- * the vocal reaches it; the cover loops underneath for as long as that takes.
- * If no Opus can be had the same video is made silent, and unsynced lyrics
- * get the card as it is, held for [MIN_LENGTH_MS].
- *
- * Returns the file in the share folder, or null when nothing could be exported.
- */
+/** An exact sequence of cover-video slices. A silent clip must end with the
+ * selected lyrics, not keep going until the end of the final Canvas loop. */
+internal fun coverSlices(durationMs: Long, loopMs: Long): List<Long> {
+    if (durationMs <= 0 || loopMs <= 0) return emptyList()
+    // Avoid constructing thousands of MediaItems for a corrupt/very short video.
+    if (loopMs < 250L || durationMs > MAX_SHARE_MS) return emptyList()
+    return buildList {
+        var remaining = durationMs
+        while (remaining > 0) {
+            val slice = minOf(remaining, loopMs)
+            add(slice)
+            remaining -= slice
+        }
+    }
+}
+
+/** 1080p/30 is the default Story profile; 720p/60 is the lighter fast-motion
+ * option for generated lyric frames. A real cover video keeps its native
+ * motion if its own frame rate is lower, rather than inventing new frames. */
+internal enum class LyricsClipProfile(val maxWidth: Int, val framesPerSecond: Int, val bitrate: Int) {
+    STORY(1080, 30, 10_000_000),
+    SMOOTH(720, 60, 8_000_000),
+    COMPATIBLE(720, 30, 6_000_000),
+}
+
+/** [audioUri] is explicitly picked by the listener, not resolved from a
+ * streaming service. It must be the same full recording as the timed lyrics. */
 @androidx.annotation.OptIn(UnstableApi::class)
 internal suspend fun exportLyricsVideo(
     context: Context,
     request: LyricsShareRequest,
     clip: CanvasArtwork?,
-    /** The card without its backdrop, drawn at any moment of the song. */
     painter: LyricsCardPainter,
-    /** A story: Apple's 3:4 rendition crops to 9:16 with less lost than its square one. */
     portrait: Boolean,
+    profile: LyricsClipProfile = LyricsClipProfile.STORY,
+    audioUri: Uri? = null,
     onProgress: ((Int) -> Unit)? = null,
 ): File? {
     val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
-    val out = File(folder, VIDEO_FILE_NAME)
-    val timeline = shareTimeline(request.lines)
-    // H.264 wants even sides; the card's height is whatever its lines came to.
-    val width = painter.width and 1.inv()
-    val height = painter.height and 1.inv()
-    val overlay = SyncedOverlay(painter, timeline, width, height)
-    val lengthMs = timeline?.durationMs ?: MIN_LENGTH_MS
-
-    // The still backdrop, as an image the export can hold for the video's length.
-    val backdrop = if (clip == null) {
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val file = File(folder, BACKDROP_FILE_NAME)
-                val picture = renderLyricsShareBackdrop(request, height)
-                file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                file
-            }.getOrNull()
-        } ?: return null
-    } else {
-        null
-    }
-    val urls = clip?.let {
-        listOfNotNull(it.portraitUrl.takeIf { portrait }, it.url, it.fallbackUrl).distinct()
-    }
-
-    // Looked up once: for an addon or JioSaavn row it is a YouTube search.
-    val opus = timeline?.let { shareOpusFor(request.song) }?.let { (factory, uri) ->
-        ShareAudio(factory, uri, timeline)
-    }
-
-    suspend fun attempt(withAudio: Boolean): Boolean {
-        val audio = if (withAudio) opus ?: return false else null
-        if (backdrop != null) {
+    // Don't overwrite yesterday's share while another app is still reading it.
+    val out = File.createTempFile("glowtune-lyrics-", ".mp4", folder)
+    var backdrop: File? = null
+    var success = false
+    try {
+        val timeline = shareTimeline(request.lines)
+        val width = minOf(profile.maxWidth, painter.width) and 1.inv()
+        val height = (painter.height.toLong() * width / painter.width).toInt() and 1.inv()
+        if (width <= 0 || height <= 0) return null
+        val overlay = SyncedOverlay(painter, timeline, width, height)
+        val lengthMs = timeline?.durationMs ?: MIN_LENGTH_MS
+        val audio = audioUri?.let { uri ->
+            // Only allow device documents granted by Android. No automatic
+            // network matching, streaming extraction or playback recording.
+            if (uri.scheme != "content" && uri.scheme != "file") return null
+            val selectedTimeline = timeline ?: return null
+            val duration = probeLengthMs(context, uri.toString()) ?: return null
+            if (selectedTimeline.segments.any { it.second > duration + 100L }) return null
+            ShareAudio(uri, selectedTimeline)
+        }
+        if (clip == null) {
+            backdrop = withContext(Dispatchers.IO) {
+                val file = File.createTempFile("lyrics-backdrop-", ".png", folder)
+                try {
+                    val picture = renderLyricsShareBackdrop(request, painter.height)
+                    try {
+                        file.outputStream().use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+                    } finally { picture.recycle() }
+                    file
+                } catch (e: Throwable) {
+                    file.delete()
+                    throw e
+                }
+            }
             val still = EditedMediaItem.Builder(
-                MediaItem.Builder()
-                    .setUri(Uri.fromFile(backdrop))
+                MediaItem.Builder().setUri(Uri.fromFile(checkNotNull(backdrop)))
                     .setMimeType(MimeTypes.IMAGE_PNG)
                     .setImageDurationMs(lengthMs)
                     .build(),
             )
-                .setFrameRate(FRAME_RATE)
+                .setFrameRate(profile.framesPerSecond)
                 .setEffects(Effects(emptyList(), listOf(fit(width, height))))
                 .build()
-            return transform(context, EditedMediaItemSequence.Builder(still).build(), audio, overlay, out, onProgress)
-        }
-        for (url in urls.orEmpty()) {
-            val item = EditedMediaItem.Builder(MediaItem.fromUri(url))
-                .setFrameRate(FRAME_RATE)
-                .setRemoveAudio(true)
-                .setEffects(clipEffects(width, height))
-                .build()
-            val video = if (audio != null) {
-                // The song sets the length; the cover loops under it.
-                EditedMediaItemSequence.Builder(item).setIsLooping(true).build()
-            } else {
-                val length = probeLengthMs(context, url) ?: continue
-                val repeats = ceil(lengthMs / length.toDouble()).toInt().coerceAtLeast(1)
-                EditedMediaItemSequence.Builder(List(repeats) { item }).build()
+            success = transform(context, EditedMediaItemSequence.Builder(still).build(), audio, overlay, out, profile, onProgress)
+        } else {
+            val urls = listOfNotNull(clip.portraitUrl.takeIf { portrait }, clip.url, clip.fallbackUrl).distinct()
+            for (url in urls) {
+                val loopLength = probeLengthMs(context, url) ?: continue
+                val slices = coverSlices(lengthMs, loopLength)
+                if (slices.isEmpty()) continue
+                val items = slices.map { slice ->
+                    val media = MediaItem.Builder().setUri(url).apply {
+                        // Don't set an artificial end on full copies; clip only
+                        // the last partial copy so video duration stays exact.
+                        if (slice < loopLength) {
+                            setClippingConfiguration(MediaItem.ClippingConfiguration.Builder()
+                                .setStartPositionMs(0L).setEndPositionMs(slice).build())
+                        }
+                    }.build()
+                    EditedMediaItem.Builder(media)
+                        .setFrameRate(profile.framesPerSecond)
+                        .setRemoveAudio(true)
+                        .setEffects(clipEffects(width, height))
+                        .build()
+                }
+                if (transform(context, EditedMediaItemSequence.Builder(items).build(), audio, overlay, out, profile, onProgress)) {
+                    success = true
+                    break
+                }
             }
-            if (transform(context, video, audio, overlay, out, onProgress)) return true
         }
-        return false
+        success = success && withContext(Dispatchers.IO) {
+            // A completed Transformer callback does not prove the container
+            // includes a video track with actual samples. Check before sharing.
+            validClip(out)
+        }
+        return out.takeIf { success }
+    } finally {
+        backdrop?.delete()
+        if (!success) out.delete()
     }
-
-    if (opus != null && attempt(withAudio = true)) return out
-    return if (attempt(withAudio = false)) out else null
 }
 
 /** Scaled and cropped to fill the card's frame. */
@@ -262,86 +272,15 @@ private class SyncedOverlay(
     override fun getBitmap(presentationTimeUs: Long): Bitmap {
         val at = timeline?.trackMsAt(presentationTimeUs)
         if (at != drawnAt) {
-            painter.render(at, bitmap)
+            painter.renderScaled(at, bitmap)
             drawnAt = at
         }
         return bitmap
     }
 }
 
-/**
- * Which items are the song: those go through the player's chain, everything
- * else — the cover clip, Apple's HLS — through a plain one, so the clip never
- * lands in the audio cache or in front of the stream resolver.
- */
-@androidx.annotation.OptIn(UnstableApi::class)
-private class RoutingSourceFactory(
-    private val plain: MediaSource.Factory,
-    private val song: MediaSource.Factory,
-) : MediaSource.Factory {
-    override fun setDrmSessionManagerProvider(provider: DrmSessionManagerProvider): MediaSource.Factory = apply {
-        plain.setDrmSessionManagerProvider(provider)
-        song.setDrmSessionManagerProvider(provider)
-    }
-
-    override fun setLoadErrorHandlingPolicy(policy: LoadErrorHandlingPolicy): MediaSource.Factory = apply {
-        plain.setLoadErrorHandlingPolicy(policy)
-        song.setLoadErrorHandlingPolicy(policy)
-    }
-
-    override fun getSupportedTypes(): IntArray = plain.supportedTypes
-
-    override fun createMediaSource(mediaItem: MediaItem): MediaSource =
-        if (mediaItem.localConfiguration?.tag === SongAudio) song.createMediaSource(mediaItem)
-        else plain.createMediaSource(mediaItem)
-}
-
-/** Marks the song's own items for [RoutingSourceFactory]. */
-private object SongAudio
-
-/** Where the share video's audio is read from, and which stretches of it. */
-private class ShareAudio(val factory: DataSource.Factory, val uri: Uri, val timeline: ShareTimeline)
-
-/**
- * The song's YouTube Opus, whatever it is playing from right now.
- *
- * A share is cut from the same rendition every time — the Opus YouTube serves
- * and the player fetches first — rather than from whichever stream playback
- * settled on: Direct Source Stream's addon file, JioSaavn, a lossless upgrade.
- * A YouTube track reads its own; an addon or JioSaavn row (and a file on the
- * device) is matched to its YouTube recording first, the way Automix's analysis
- * is, and has no audio when nothing matches. See [AudioCache.opusShareSource].
- */
-private suspend fun shareOpusFor(song: Song): Pair<DataSource.Factory, Uri>? {
-    val id = youTubeIdOf(song) ?: return null
-    return AudioCache.opusShareSource(id)
-}
-
-private suspend fun youTubeIdOf(song: Song): String? {
-    val key = song.videoId
-    if (key.isBlank()) return null
-    val local = key.startsWith("content://") || key.startsWith("file://")
-    if (!local && SourceRegistry.parseTrackKey(key) == null) return key
-    youTubeMatches[key]?.let { return it }
-    val target = TrackMatcher.targetOf(song).copy(isVideo = false)
-    if (target.title.isBlank()) return null
-    return withContext(Dispatchers.IO) {
-        for (query in TrackMatcher.queries(target)) {
-            val candidates = runCatching { YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull() }
-                .getOrNull()
-                ?.filterIsInstance<SearchResult.Track>()
-                ?.map { it.song }
-                .orEmpty()
-            val match = TrackMatcher.best(candidates, target) ?: continue
-            youTubeMatches[key] = match.videoId
-            return@withContext match.videoId
-        }
-        null
-    }
-}
-
-/** Addon and JioSaavn rows already matched to YouTube, so a second export doesn't search again. */
-private val youTubeMatches = ConcurrentHashMap<String, String>()
+/** Explicit local audio, with the selected track-time windows. */
+private class ShareAudio(val uri: Uri, val timeline: ShareTimeline)
 
 /** The clip's length, read off a muted player that is released straight after. */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -375,20 +314,19 @@ private suspend fun probeLengthMs(context: Context, url: String): Long? = withCo
 private suspend fun transform(
     context: Context,
     video: EditedMediaItemSequence,
-    /** The Opus and the stretches to cut from it; null for a silent video. */
+    /** User-picked audio and the stretches to cut; null for a silent video. */
     audio: ShareAudio?,
     overlay: BitmapOverlay,
     out: File,
+    profile: LyricsClipProfile,
     onProgress: ((Int) -> Unit)? = null,
 ): Boolean {
     val sequences = mutableListOf(video)
-    var songFactory: MediaSource.Factory = DefaultMediaSourceFactory(context)
     if (audio != null) {
         val pieces = audio.timeline.segments.map { (start, end) ->
             EditedMediaItem.Builder(
                 MediaItem.Builder()
                     .setUri(audio.uri)
-                    .setTag(SongAudio)
                     .setClippingConfiguration(
                         MediaItem.ClippingConfiguration.Builder()
                             .setStartPositionMs(start)
@@ -401,7 +339,6 @@ private suspend fun transform(
                 .build()
         }
         sequences += EditedMediaItemSequence.Builder(pieces).build()
-        songFactory = DefaultMediaSourceFactory(audio.factory)
     }
     // The card goes on over the whole composition, so its clock is the
     // video's own — the same however many times the cover has looped.
@@ -436,19 +373,10 @@ private suspend fun transform(
             val transformer = Transformer.Builder(context)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                .setAssetLoaderFactory(
-                    DefaultAssetLoaderFactory(
-                        context,
-                        DefaultDecoderFactory.Builder(context).build(),
-                        Clock.DEFAULT,
-                        RoutingSourceFactory(DefaultMediaSourceFactory(context), songFactory),
-                        DataSourceBitmapLoader(context),
-                    ),
-                )
                 .setEncoderFactory(
                     DefaultEncoderFactory.Builder(context)
                         .setRequestedVideoEncoderSettings(
-                            VideoEncoderSettings.Builder().setBitrate(VIDEO_BITRATE).build(),
+                            VideoEncoderSettings.Builder().setBitrate(profile.bitrate).build(),
                         )
                         .build(),
                 )
@@ -484,19 +412,64 @@ private suspend fun transform(
     }
 }
 
+private fun validClip(file: File): Boolean {
+    if (!file.isFile || file.length() <= 0) return false
+    val extractor = android.media.MediaExtractor()
+    return try {
+        extractor.setDataSource(file.absolutePath)
+        (0 until extractor.trackCount).any { i ->
+            val format = extractor.getTrackFormat(i)
+            val mime = format.getString(android.media.MediaFormat.KEY_MIME)
+            if (mime != MimeTypes.VIDEO_H264) false else {
+                extractor.selectTrack(i)
+                val hasSample = extractor.sampleTime >= 0L
+                extractor.unselectTrack(i)
+                hasSample
+            }
+        }
+    } catch (_: Exception) {
+        false
+    } finally {
+        extractor.release()
+    }
+}
+
 /** [video] handed to another app, through the same FileProvider folder the card goes through. */
 internal fun shareVideoIntent(context: Context, video: File): Intent? = runCatching {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", video)
     Intent(Intent.ACTION_SEND)
         .setType(VIDEO_MIME)
         .putExtra(Intent.EXTRA_STREAM, uri)
+        .also { it.clipData = ClipData.newRawUri("GlowTune clip", uri) }
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 }.getOrNull()
 
-/** Copies [video] into the device's Movies/BitChord, where a gallery will find it. */
+/** Open the installed Stories editor when it handles this intent. Instagram
+ * may require its own approved application ID; a regular share chooser is a
+ * reliable fallback and leaves the actual post under the listener's control. */
+internal fun shareClipToInstagram(context: Context, video: File): Boolean {
+    val share = shareVideoIntent(context, video) ?: return false
+    val uri = share.clipData?.getItemAt(0)?.uri ?: return false
+    val story = Intent("com.instagram.share.ADD_TO_STORY")
+        .setPackage("com.instagram.android")
+        .setDataAndType(uri, VIDEO_MIME)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        .also { it.clipData = ClipData.newRawUri("GlowTune clip", uri) }
+    return try {
+        context.startActivity(story)
+        true
+    } catch (_: ActivityNotFoundException) {
+        runCatching { context.startActivity(Intent.createChooser(share, null)); true }.getOrDefault(false)
+    } catch (_: SecurityException) {
+        runCatching { context.startActivity(Intent.createChooser(share, null)); true }.getOrDefault(false)
+    }
+}
+
+/** Copies [video] into the device's Movies/GlowTune, where a gallery will find it. */
 internal suspend fun saveVideoToGallery(context: Context, video: File, label: String): Boolean =
     withContext(Dispatchers.IO) {
-        val name = "bitchord-lyrics-${label.replace(' ', '-').lowercase(Locale.ROOT)}.mp4"
+        val safeName = label.replace(Regex("[^\\p{L}\\p{N}_-]+"), "-").trim('-').take(80).ifBlank { "clip" }
+        val name = "glowtune-lyrics-${safeName.lowercase(Locale.ROOT)}-${System.currentTimeMillis()}.mp4"
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val resolver = context.contentResolver
@@ -505,7 +478,7 @@ internal suspend fun saveVideoToGallery(context: Context, video: File, label: St
                 val values = ContentValues().apply {
                     put(MediaStore.Video.Media.DISPLAY_NAME, name)
                     put(MediaStore.Video.Media.MIME_TYPE, VIDEO_MIME)
-                    put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/BitChord")
+                    put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/GlowTune")
                     put(MediaStore.Video.Media.IS_PENDING, 1)
                 }
                 val uri: Uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
@@ -528,16 +501,17 @@ internal suspend fun saveVideoToGallery(context: Context, video: File, label: St
                 }
             } else {
                 @Suppress("DEPRECATION")
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "BitChord")
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "GlowTune")
                 dir.mkdirs()
-                video.copyTo(File(dir, name), overwrite = true)
+                val target = File(dir, name)
+                video.copyTo(target, overwrite = false)
+                android.media.MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), arrayOf(VIDEO_MIME), null)
             }
             true
         }.getOrDefault(false)
     }
 
 private const val SHARE_FOLDER = "shared"
-private const val VIDEO_FILE_NAME = "lyrics.mp4"
 private const val VIDEO_MIME = "video/mp4"
 
 /** Long enough to read five lines in a story before it loops. */
@@ -549,8 +523,6 @@ private const val MAX_SHARE_MS = 180_000L
 /** Shorter than this and a "line" is a stamp glitch, not something sung. */
 private const val MIN_LINE_MS = 300L
 
-private const val FRAME_RATE = 60
-private const val BACKDROP_FILE_NAME = "lyrics-backdrop.png"
 private const val TAG = "LyricsShareVideo"
 private const val PROBE_TIMEOUT_MS = 10_000L
 
@@ -562,6 +534,3 @@ private const val BLUR_SIGMA = 12f
  * Canvas sits under the words the way the gradient does.
  */
 private const val DIM = 0.6f
-
-/** Comfortably past what Instagram re-encodes a 1080p story to. */
-private const val VIDEO_BITRATE = 10_000_000
