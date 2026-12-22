@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">Đang phát</string>
     <string name="download_channel_name">Tải xuống</string>
     <string name="download_channel_description">Các bài hát đang được lưu vào thư mục Nhạc của bạn</string>
@@ -573,7 +573,7 @@
     <string name="lyrics_share_image">Hình ảnh</string>
     <string name="lyrics_share_saving">Đang lưu…</string>
     <string name="lyrics_share_gradient">Chuyển màu</string>
-    <string name="lyrics_share_show_logo">Hiện logo BitChord</string>
+    <string name="lyrics_share_show_logo">Hiện logo GlowTune</string>
     <string name="listening_shape">Thói quen nghe nhạc của bạn</string>
     <string name="member_since">Thành viên từ</string>
     <string name="member_since_value">Thành viên từ %1$s</string>
@@ -1649,4 +1649,19 @@
     <string name="connect_addon_already">%1$s đã có ở đây</string>
     <string name="connect_addon_failed">Không thể thêm %1$s</string>
     <string name="connect_footer">Hoạt động trên cùng mạng Wi-Fi hoặc Ethernet, qua điểm phát sóng của điện thoại này và chia sẻ kết nối qua USB. Máy tính đã ghép đôi sẽ tự kết nối lại, kể cả sau khi khởi động lại hoặc đổi địa chỉ IP.</string>
+    <string name="glowtune_clip_1080">1080p · 30 fps</string>
+    <string name="glowtune_clip_720">720p · 60 fps</string>
+    <string name="glowtune_clip_format_note">MP4 dành cho điện thoại. Bản xem trước dùng cùng bố cục lời bài hát với video đã lưu.</string>
+    <string name="glowtune_clip_canvas_note">MP4 dành cho điện thoại. Ảnh bìa động giữ tốc độ khung hình gốc nếu tốc độ đó thấp hơn.</string>
+    <string name="glowtune_clip_fallback">Đã lưu bằng cấu hình tương thích 720p · 30 fps.</string>
+    <string name="glowtune_clip_failed">Không thể xuất hoặc chia sẻ clip. Hãy thử 720p hoặc xóa âm thanh rồi thử lại.</string>
+    <string name="glowtune_clip_audio">Thêm âm thanh của bạn (không bắt buộc)</string>
+    <string name="glowtune_clip_remove_audio">Xóa âm thanh</string>
+    <string name="glowtune_clip_silent">Clip không có tiếng. Thêm nhạc bằng Instagram hoặc chọn âm thanh bạn sở hữu hoặc được phép chia sẻ.</string>
+    <string name="glowtune_clip_audio_note">Chọn cùng bản ghi đầy đủ để đồng bộ lời bài hát. Chỉ xuất âm thanh bạn được phép chia sẻ.</string>
+    <string name="glowtune_clip_glow">Hiệu ứng phát sáng trên story đã xuất</string>
+    <string name="glowtune_clip_share_instagram">Story Instagram</string>
+    <string name="glowtune_clip_instagram_note">Mở Story nếu được hỗ trợ. Nếu Instagram không mở trình chỉnh sửa, hãy lưu clip rồi chọn clip trong Story.</string>
+    <string name="glowtune_conversation_lyrics">Lời bài hát GlowTune</string>
+    <string name="glowtune_conversation_lyrics_subtitle">Bong bóng trò chuyện chuyển động, chữ chuyển động và viền neon</string>
 </resources>

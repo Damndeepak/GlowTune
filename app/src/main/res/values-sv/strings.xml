@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">Spelar nu</string>
     <string name="download_channel_name">Nedladdningar</string>
     <string name="download_channel_description">Låtar som sparas i din Musik-mapp</string>
@@ -1367,7 +1367,7 @@
     <string name="lyrics_share_image">Bild</string>
     <string name="lyrics_share_saving">Sparar…</string>
     <string name="lyrics_share_gradient">Gradient</string>
-    <string name="lyrics_share_show_logo">Visa BitChord-logotyp</string>
+    <string name="lyrics_share_show_logo">Visa GlowTune-logotyp</string>
     <string name="sort_track_number">Spårnummer</string>
     <string name="automix_models_downloading">Laddar ner modeller (%1$d MB)… %2$d%%. Låtarna tonas över som vanligt tills det är klart.</string>
     <string name="automix_model">Automix- och Karaoke-modeller</string>
@@ -1603,4 +1603,19 @@
     <string name="connect_addon_already">%1$s finns redan här</string>
     <string name="connect_addon_failed">Det gick inte att lägga till %1$s</string>
     <string name="connect_footer">Fungerar i samma Wi-Fi- eller Ethernet-nätverk, via telefonens surfzon och via USB-internetdelning. En parkopplad dator återansluter själv, även efter omstart eller byte av IP-adress.</string>
+    <string name="glowtune_clip_1080">1080p · 30 b/s</string>
+    <string name="glowtune_clip_720">720p · 60 b/s</string>
+    <string name="glowtune_clip_format_note">MP4 för mobilen. Förhandsvisningen använder samma låttextlayout som den sparade videon.</string>
+    <string name="glowtune_clip_canvas_note">MP4 för mobilen. Animerade omslag behåller sin ursprungliga bildfrekvens om den är lägre.</string>
+    <string name="glowtune_clip_fallback">Sparat med den kompatibla profilen 720p · 30 b/s.</string>
+    <string name="glowtune_clip_failed">Det gick inte att exportera eller dela klippet. Prova 720p eller ta bort ljudet och försök igen.</string>
+    <string name="glowtune_clip_audio">Lägg till eget ljud (valfritt)</string>
+    <string name="glowtune_clip_remove_audio">Ta bort ljud</string>
+    <string name="glowtune_clip_silent">Klipp utan ljud. Lägg till musik i Instagram eller välj ljud som du äger eller får dela.</string>
+    <string name="glowtune_clip_audio_note">Välj samma fullständiga inspelning för att synkronisera låttexten. Exportera bara ljud som du får dela.</string>
+    <string name="glowtune_clip_glow">Ljuseffekt i exporterad story</string>
+    <string name="glowtune_clip_share_instagram">Instagram-story</string>
+    <string name="glowtune_clip_instagram_note">Öppnar Stories när det stöds. Om Instagram inte öppnar redigeraren kan du spara klippet och välja det i Stories.</string>
+    <string name="glowtune_conversation_lyrics">GlowTune-låttexter</string>
+    <string name="glowtune_conversation_lyrics_subtitle">Animerade chattbubblor, rörliga ord och neonkanter</string>
 </resources>

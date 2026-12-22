@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">מתנגן כעת</string>
     <string name="download_channel_name">הורדות</string>
     <string name="download_channel_description">שירים שנשמרים בתיקיית המוזיקה שלך</string>
@@ -509,7 +509,7 @@
     <string name="lyrics_share_image">תמונה</string>
     <string name="lyrics_share_saving">שומר…</string>
     <string name="lyrics_share_gradient">מעבר צבע</string>
-    <string name="lyrics_share_show_logo">הצגת הלוגו של BitChord</string>
+    <string name="lyrics_share_show_logo">הצגת הלוגו של GlowTune</string>
     <string name="listening_shape">דפוס ההאזנה שלך</string>
     <string name="member_since">חבר מאז</string>
     <string name="member_since_value">חבר מאז %1$s</string>
@@ -1748,4 +1748,19 @@
     <string name="connect_addon_already">%1$s כבר נמצא כאן</string>
     <string name="connect_addon_failed">לא ניתן להוסיף את %1$s</string>
     <string name="connect_footer">פועל באותה רשת Wi-Fi או Ethernet, בנקודה החמה של הטלפון ובשיתוף אינטרנט דרך USB. מחשב משויך מתחבר מחדש בעצמו, גם אחרי הפעלה מחדש או שינוי כתובת IP.</string>
+    <string name="glowtune_clip_1080">1080p · 30 פריימים לשנייה</string>
+    <string name="glowtune_clip_720">720p · 60 פריימים לשנייה</string>
+    <string name="glowtune_clip_format_note">MP4 מותאם לנייד. התצוגה המקדימה מציגה את סידור המילים כמו בסרטון השמור.</string>
+    <string name="glowtune_clip_canvas_note">MP4 מותאם לנייד. אם קצב הפריימים של העטיפה המונפשת נמוך יותר, הוא נשמר.</string>
+    <string name="glowtune_clip_fallback">נשמר באמצעות הפרופיל התואם 720p · 30 פריימים לשנייה.</string>
+    <string name="glowtune_clip_failed">לא ניתן היה לייצא או לשתף את הקליפ. יש לנסות 720p או להסיר את השמע ולנסות שוב.</string>
+    <string name="glowtune_clip_audio">הוספת שמע משלך (אופציונלי)</string>
+    <string name="glowtune_clip_remove_audio">הסרת שמע</string>
+    <string name="glowtune_clip_silent">קליפ ללא קול. אפשר להוסיף מוזיקה באינסטגרם או לבחור שמע בבעלותך או שיש לך רשות לשתף.</string>
+    <string name="glowtune_clip_audio_note">יש לבחור את אותה הקלטה מלאה כדי לסנכרן את המילים. יש לייצא רק שמע שמותר לך לשתף.</string>
+    <string name="glowtune_clip_glow">זוהר בסטורי המיוצא</string>
+    <string name="glowtune_clip_share_instagram">סטורי באינסטגרם</string>
+    <string name="glowtune_clip_instagram_note">פותח את הסטורי כאשר יש תמיכה בכך. אם אינסטגרם לא פותח את העורך, יש לשמור את הקליפ ולבחור בו בסטורי.</string>
+    <string name="glowtune_conversation_lyrics">מילים בסגנון GlowTune</string>
+    <string name="glowtune_conversation_lyrics_subtitle">בועות צ׳אט מונפשות, מילים בתנועה ושוליים בגוני ניאון</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">بیت‌کورد</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">در حال پخش</string>
     <string name="download_channel_name">دانلودها</string>
     <string name="download_channel_description">آهنگ‌هایی که در پوشهٔ موسیقی شما ذخیره می‌شوند</string>
@@ -782,7 +782,7 @@
     <string name="lyrics_share_image">تصویر</string>
     <string name="lyrics_share_saving">در حال ذخیره…</string>
     <string name="lyrics_share_gradient">گرادیان</string>
-    <string name="lyrics_share_show_logo">نمایش لوگوی بیت‌کورد</string>
+    <string name="lyrics_share_show_logo">نمایش لوگوی GlowTune</string>
     <string name="listening_shape">الگوی شنیداری شما</string>
     <string name="member_since">عضویت از</string>
     <string name="member_since_value">عضویت از %1$s</string>
@@ -1507,4 +1507,19 @@
     <string name="connect_addon_already">%1$s از قبل اینجاست</string>
     <string name="connect_addon_failed">افزودن %1$s ممکن نشد</string>
     <string name="connect_footer">در همان شبکهٔ Wi-Fi یا اترنت، روی هات‌اسپات این گوشی و از طریق اشتراک اینترنت USB کار می‌کند. رایانهٔ جفت‌شده خودش دوباره وصل می‌شود، حتی پس از راه‌اندازی مجدد یا تغییر نشانی IP.</string>
+    <string name="glowtune_clip_1080">۱۰۸۰p · ۳۰ فریم‌برثانیه</string>
+    <string name="glowtune_clip_720">۷۲۰p · ۶۰ فریم‌برثانیه</string>
+    <string name="glowtune_clip_format_note">MP4 مناسب گوشی. پیش‌نمایش از همان چیدمان متن ترانه در ویدیوی ذخیره‌شده استفاده می‌کند.</string>
+    <string name="glowtune_clip_canvas_note">MP4 مناسب گوشی. اگر نرخ فریم کاور متحرک کمتر باشد، نرخ اصلی آن حفظ می‌شود.</string>
+    <string name="glowtune_clip_fallback">با نمایهٔ سازگار ۷۲۰p · ۳۰ فریم‌برثانیه ذخیره شد.</string>
+    <string name="glowtune_clip_failed">صدور یا اشتراک‌گذاری کلیپ ممکن نبود. کیفیت ۷۲۰p را امتحان کنید یا صدا را حذف کنید و دوباره تلاش کنید.</string>
+    <string name="glowtune_clip_audio">افزودن صدای خودتان (اختیاری)</string>
+    <string name="glowtune_clip_remove_audio">حذف صدا</string>
+    <string name="glowtune_clip_silent">کلیپ بی‌صداست. در اینستاگرام موسیقی اضافه کنید یا صدایی را انتخاب کنید که متعلق به شماست یا اجازهٔ اشتراک آن را دارید.</string>
+    <string name="glowtune_clip_audio_note">برای متن همگام‌شده همان ضبط کامل را انتخاب کنید. فقط صدایی را صادر کنید که اجازهٔ اشتراک آن را دارید.</string>
+    <string name="glowtune_clip_glow">درخشش در استوری صادرشده</string>
+    <string name="glowtune_clip_share_instagram">استوری اینستاگرام</string>
+    <string name="glowtune_clip_instagram_note">در صورت پشتیبانی، بخش استوری باز می‌شود. اگر اینستاگرام ویرایشگر را باز نکرد، کلیپ را ذخیره کنید و آن را در استوری انتخاب کنید.</string>
+    <string name="glowtune_conversation_lyrics">متن ترانهٔ GlowTune</string>
+    <string name="glowtune_conversation_lyrics_subtitle">حباب‌های گفت‌وگوی متحرک، واژه‌های پویا و حاشیه‌های نئونی</string>
 </resources>

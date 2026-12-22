@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">Сейчас играет</string>
     <string name="download_channel_name">Загрузки</string>
     <string name="download_channel_description">Песни сохраняются в папку «Музыка»</string>
@@ -565,7 +565,7 @@
     <string name="lyrics_share_image">Изображение</string>
     <string name="lyrics_share_saving">Сохранение…</string>
     <string name="lyrics_share_gradient">Градиент</string>
-    <string name="lyrics_share_show_logo">Показывать логотип BitChord</string>
+    <string name="lyrics_share_show_logo">Показывать логотип GlowTune</string>
     <string name="listening_shape">Ваша модель прослушивания</string>
     <string name="member_since">Участник с</string>
     <string name="member_since_value">Участник с %1$s</string>
@@ -1782,4 +1782,19 @@
     <string name="connect_addon_already">%1$s уже есть</string>
     <string name="connect_addon_failed">Не удалось добавить %1$s</string>
     <string name="connect_footer">Работает в одной сети Wi-Fi или Ethernet, через точку доступа этого телефона и через USB-модем. Сопряжённый ПК переподключается сам, даже после перезагрузки или смены IP-адреса.</string>
+    <string name="glowtune_clip_1080">1080p · 30 кадр/с</string>
+    <string name="glowtune_clip_720">720p · 60 кадр/с</string>
+    <string name="glowtune_clip_format_note">MP4 для телефона. В предпросмотре используется то же оформление текста песни, что и в сохранённом видео.</string>
+    <string name="glowtune_clip_canvas_note">MP4 для телефона. Если исходная частота кадров анимированной обложки ниже, она сохраняется.</string>
+    <string name="glowtune_clip_fallback">Сохранено в совместимом профиле 720p · 30 кадр/с.</string>
+    <string name="glowtune_clip_failed">Не удалось экспортировать клип или поделиться им. Попробуйте 720p либо уберите звук и повторите попытку.</string>
+    <string name="glowtune_clip_audio">Добавить своё аудио (необязательно)</string>
+    <string name="glowtune_clip_remove_audio">Удалить аудио</string>
+    <string name="glowtune_clip_silent">Клип без звука. Добавьте музыку в Instagram или выберите собственную запись либо аудио, которым вам разрешено делиться.</string>
+    <string name="glowtune_clip_audio_note">Выберите ту же полную запись для синхронизации текста. Экспортируйте только аудио, которым вам разрешено делиться.</string>
+    <string name="glowtune_clip_glow">Свечение в экспортированной истории</string>
+    <string name="glowtune_clip_share_instagram">История Instagram</string>
+    <string name="glowtune_clip_instagram_note">Открывает истории, если это поддерживается. Если Instagram не откроет редактор, сохраните клип и выберите его в историях.</string>
+    <string name="glowtune_conversation_lyrics">Тексты песен GlowTune</string>
+    <string name="glowtune_conversation_lyrics_subtitle">Анимированные облачка сообщений, движущиеся слова и неоновые края</string>
 </resources>

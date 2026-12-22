@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">अभी चल रहा है</string>
     <string name="download_channel_name">डाउनलोड</string>
     <string name="download_channel_description">आपके संगीत फ़ोल्डर में सेव हो रहे गाने</string>
@@ -545,7 +545,7 @@
     <string name="lyrics_share_image">इमेज</string>
     <string name="lyrics_share_saving">सेव हो रहा है…</string>
     <string name="lyrics_share_gradient">ग्रेडिएंट</string>
-    <string name="lyrics_share_show_logo">BitChord लोगो दिखाएँ</string>
+    <string name="lyrics_share_show_logo">GlowTune लोगो दिखाएँ</string>
     <string name="listening_shape">आपके सुनने का पैटर्न</string>
     <string name="member_since">सदस्य बने</string>
     <string name="member_since_value">%1$s से सदस्य</string>
@@ -1738,4 +1738,19 @@
     <string name="connect_addon_already">%1$s पहले से यहाँ है</string>
     <string name="connect_addon_failed">%1$s नहीं जोड़ा जा सका</string>
     <string name="connect_footer">यह उसी Wi-Fi या Ethernet नेटवर्क पर, इस फ़ोन के हॉटस्पॉट पर और USB टेदरिंग से काम करता है। पेयर किया गया PC रीस्टार्ट या IP पता बदलने के बाद भी अपने-आप दोबारा कनेक्ट हो जाता है।</string>
+    <string name="glowtune_clip_1080">1080p · 30 FPS</string>
+    <string name="glowtune_clip_720">720p · 60 FPS</string>
+    <string name="glowtune_clip_format_note">फ़ोन के लिए तैयार MP4। प्रीव्यू में वही लिरिक्स लेआउट दिखता है जो सेव किए गए वीडियो में होगा।</string>
+    <string name="glowtune_clip_canvas_note">फ़ोन के लिए तैयार MP4। अगर एनिमेटेड कवर आर्ट का फ़्रेम रेट कम है, तो उसका मूल फ़्रेम रेट बना रहता है।</string>
+    <string name="glowtune_clip_fallback">कम्पैटिबल 720p · 30 FPS प्रोफ़ाइल में सेव किया गया।</string>
+    <string name="glowtune_clip_failed">क्लिप एक्सपोर्ट या शेयर नहीं हो सकी। 720p आज़माएँ या ऑडियो हटाकर फिर कोशिश करें।</string>
+    <string name="glowtune_clip_audio">अपना ऑडियो जोड़ें (वैकल्पिक)</string>
+    <string name="glowtune_clip_remove_audio">ऑडियो हटाएँ</string>
+    <string name="glowtune_clip_silent">बिना आवाज़ की क्लिप। Instagram में म्यूज़िक जोड़ें या ऐसा ऑडियो चुनें जिसका अधिकार आपके पास हो या जिसे साझा करने की अनुमति हो।</string>
+    <string name="glowtune_clip_audio_note">लिरिक्स सिंक करने के लिए वही पूरी रिकॉर्डिंग चुनें। केवल वही ऑडियो एक्सपोर्ट करें जिसे साझा करने की आपको अनुमति हो।</string>
+    <string name="glowtune_clip_glow">एक्सपोर्ट की गई स्टोरी में ग्लो</string>
+    <string name="glowtune_clip_share_instagram">Instagram स्टोरी</string>
+    <string name="glowtune_clip_instagram_note">समर्थन होने पर स्टोरीज़ खुलेंगी। अगर Instagram एडिटर नहीं खोलता, तो क्लिप सेव करके स्टोरीज़ में चुनें।</string>
+    <string name="glowtune_conversation_lyrics">GlowTune लिरिक्स</string>
+    <string name="glowtune_conversation_lyrics_subtitle">एनिमेटेड चैट बबल, मूविंग शब्द और नियोन किनारे</string>
 </resources>

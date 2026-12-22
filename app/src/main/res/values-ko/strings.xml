@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">지금 재생 중</string>
     <string name="download_channel_name">다운로드</string>
     <string name="download_channel_description">음악 폴더에 저장하는 중인 곡</string>
@@ -756,7 +756,7 @@
     <string name="lyrics_share_image">이미지</string>
     <string name="lyrics_share_saving">저장 중…</string>
     <string name="lyrics_share_gradient">그라데이션</string>
-    <string name="lyrics_share_show_logo">BitChord 로고 표시</string>
+    <string name="lyrics_share_show_logo">GlowTune 로고 표시</string>
     <string name="listening_shape">내 감상 패턴</string>
     <string name="member_since">가입일</string>
     <string name="member_since_value">가입일 %1$s</string>
@@ -1585,4 +1585,19 @@
     <string name="connect_addon_already">%1$s은(는) 이미 있습니다</string>
     <string name="connect_addon_failed">%1$s을(를) 추가할 수 없습니다</string>
     <string name="connect_footer">같은 Wi-Fi 또는 이더넷 네트워크, 이 휴대전화의 핫스팟, USB 테더링에서 작동합니다. 페어링한 PC는 다시 시작하거나 IP 주소가 바뀌어도 자동으로 다시 연결됩니다.</string>
+    <string name="glowtune_clip_1080">1080p · 30 fps</string>
+    <string name="glowtune_clip_720">720p · 60 fps</string>
+    <string name="glowtune_clip_format_note">휴대폰용 MP4입니다. 미리보기는 저장된 동영상과 동일한 가사 레이아웃을 사용합니다.</string>
+    <string name="glowtune_clip_canvas_note">휴대폰용 MP4입니다. 움직이는 커버의 프레임 속도가 낮으면 원본 속도를 유지합니다.</string>
+    <string name="glowtune_clip_fallback">호환 모드인 720p · 30 fps로 저장했습니다.</string>
+    <string name="glowtune_clip_failed">클립을 내보내거나 공유하지 못했습니다. 720p로 변경하거나 오디오를 제거한 후 다시 시도하세요.</string>
+    <string name="glowtune_clip_audio">내 오디오 추가(선택 사항)</string>
+    <string name="glowtune_clip_remove_audio">오디오 제거</string>
+    <string name="glowtune_clip_silent">무음 클립입니다. Instagram에서 음악을 추가하거나, 본인 소유 또는 공유 허가를 받은 오디오를 선택하세요.</string>
+    <string name="glowtune_clip_audio_note">가사를 동기화하려면 동일한 전체 녹음 파일을 선택하세요. 공유 허가를 받은 오디오만 내보내세요.</string>
+    <string name="glowtune_clip_glow">내보낸 스토리에 빛 번짐 효과</string>
+    <string name="glowtune_clip_share_instagram">Instagram 스토리</string>
+    <string name="glowtune_clip_instagram_note">지원되는 경우 스토리를 엽니다. Instagram에서 편집기가 열리지 않으면 클립을 저장한 뒤 스토리에서 선택하세요.</string>
+    <string name="glowtune_conversation_lyrics">GlowTune 가사</string>
+    <string name="glowtune_conversation_lyrics_subtitle">애니메이션 채팅 말풍선, 움직이는 단어와 네온 테두리</string>
 </resources>

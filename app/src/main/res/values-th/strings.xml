@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">GlowTune</string>
     <string name="playback_channel_name">กำลังเล่น</string>
     <string name="download_channel_name">การดาวน์โหลด</string>
     <string name="download_channel_description">เพลงที่กำลังบันทึกลงในโฟลเดอร์เพลงของคุณ</string>
@@ -558,7 +558,7 @@
     <string name="lyrics_share_image">รูปภาพ</string>
     <string name="lyrics_share_saving">กำลังบันทึก…</string>
     <string name="lyrics_share_gradient">ไล่สี</string>
-    <string name="lyrics_share_show_logo">แสดงโลโก้ BitChord</string>
+    <string name="lyrics_share_show_logo">แสดงโลโก้ GlowTune</string>
     <string name="listening_shape">รูปแบบการฟังของคุณ</string>
     <string name="member_since">สมาชิกตั้งแต่</string>
     <string name="member_since_value">เป็นสมาชิกตั้งแต่ %1$s</string>
@@ -1715,4 +1715,19 @@
     <string name="connect_addon_already">มี %1$s อยู่แล้ว</string>
     <string name="connect_addon_failed">เพิ่ม %1$s ไม่ได้</string>
     <string name="connect_footer">ใช้งานได้บนเครือข่าย Wi-Fi หรือ Ethernet เดียวกัน บนฮอตสปอตของโทรศัพท์เครื่องนี้ และผ่านการแชร์อินเทอร์เน็ตทาง USB PC ที่จับคู่แล้วจะเชื่อมต่อใหม่เอง แม้หลังรีสตาร์ตหรือเปลี่ยนที่อยู่ IP</string>
+    <string name="glowtune_clip_1080">1080p · 30 เฟรม/วินาที</string>
+    <string name="glowtune_clip_720">720p · 60 เฟรม/วินาที</string>
+    <string name="glowtune_clip_format_note">MP4 สำหรับมือถือ ตัวอย่างใช้เค้าโครงเนื้อเพลงเดียวกับวิดีโอที่บันทึกไว้</string>
+    <string name="glowtune_clip_canvas_note">MP4 สำหรับมือถือ หากภาพปกเคลื่อนไหวมีอัตราเฟรมต่ำกว่า จะคงอัตราเฟรมเดิมไว้</string>
+    <string name="glowtune_clip_fallback">บันทึกด้วยโปรไฟล์ที่รองรับ 720p · 30 เฟรม/วินาทีแล้ว</string>
+    <string name="glowtune_clip_failed">ไม่สามารถส่งออกหรือแชร์คลิปได้ ลองใช้ 720p หรือนำเสียงออกแล้วลองอีกครั้ง</string>
+    <string name="glowtune_clip_audio">เพิ่มเสียงของคุณ (ไม่บังคับ)</string>
+    <string name="glowtune_clip_remove_audio">นำเสียงออก</string>
+    <string name="glowtune_clip_silent">คลิปไม่มีเสียง เพิ่มเพลงใน Instagram หรือเลือกเสียงที่คุณเป็นเจ้าของหรือได้รับอนุญาตให้แชร์</string>
+    <string name="glowtune_clip_audio_note">เลือกไฟล์บันทึกเสียงฉบับเต็มเดียวกันเพื่อซิงค์เนื้อเพลง ส่งออกเฉพาะเสียงที่คุณได้รับอนุญาตให้แชร์</string>
+    <string name="glowtune_clip_glow">แสงเรืองในสตอรี่ที่ส่งออก</string>
+    <string name="glowtune_clip_share_instagram">สตอรี่ Instagram</string>
+    <string name="glowtune_clip_instagram_note">เปิดสตอรี่เมื่อรองรับ หาก Instagram ไม่เปิดตัวแก้ไข ให้บันทึกคลิปแล้วเลือกคลิปในสตอรี่</string>
+    <string name="glowtune_conversation_lyrics">เนื้อเพลง GlowTune</string>
+    <string name="glowtune_conversation_lyrics_subtitle">กรอบข้อความแชตแบบเคลื่อนไหว คำเคลื่อนไหว และขอบนีออน</string>
 </resources>
