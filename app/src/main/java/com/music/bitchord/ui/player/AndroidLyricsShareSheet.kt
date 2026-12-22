@@ -2,6 +2,9 @@ package com.music.bitchord.ui.player
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.ui.draw.blur
 import com.music.bitchord.data.canvas.CanvasArtwork
@@ -72,6 +75,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.platform.LocalConfiguration
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -106,6 +110,12 @@ internal fun AndroidLyricsShareSheet(
     // The 9:16 story is what these are mostly made for, so it is where the
     // sheet opens; the card cut to its lines is one tap away.
     var story by remember(request) { mutableStateOf(true) }
+    var storyGlow by remember(request) { mutableStateOf(false) }
+    var profile by remember(request) { mutableStateOf(LyricsClipProfile.STORY) }
+    var audioUri by remember(request) { mutableStateOf<Uri?>(null) }
+    val chooseAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) audioUri = uri
+    }
     // Remembered across shares: someone who takes the mark off wants it off.
     val showLogo by AppSettings.lyricsCardLogo.collectAsStateWithLifecycle()
 
@@ -145,34 +155,53 @@ internal fun AndroidLyricsShareSheet(
     // preview runs it on the song's own clock, so what is shared is what was
     // seen. [image] is the still card, for the frame's shape and for a PNG.
     var painter by remember(request) { mutableStateOf<LyricsCardPainter?>(null) }
-    LaunchedEffect(request, story, showLogo, background, asVideo) {
+    LaunchedEffect(request, story, showLogo, background, asVideo, clip, storyGlow) {
         image = null
         painter = null
         failed = false
         saved = false
         runCatching {
-            val paint = lyricsCardPainter(context, request, story, showLogo, transparent = clip != null)
+            val paint = lyricsCardPainter(context, request, story, showLogo, transparent = clip != null, storyGlow = storyGlow)
             image = withContext(Dispatchers.Default) { paint.render(null) }
             painter = paint
-        }.onFailure { failed = true }
+        }.onFailure { if (it is CancellationException) throw it else failed = true }
     }
 
     // One export per look, reused by Save and Share alike.
     var exporting by remember(request) { mutableStateOf(false) }
     var exportProgress by remember(request) { mutableStateOf<Int?>(null) }
     var exported by remember(request) { mutableStateOf<Pair<Any, File>?>(null) }
+    var compatibleFallback by remember(request) { mutableStateOf(false) }
+    val busy = exporting || saving
+    LaunchedEffect(profile, audioUri, clip, story, storyGlow, showLogo) { saved = false; compatibleFallback = false }
     suspend fun videoFile(): File? {
-        val look = listOf(clip, story, showLogo)
+        val look = listOf(clip, story, showLogo, storyGlow, profile, audioUri)
         exported?.takeIf { it.first == look && it.second.exists() }?.let { return it.second }
         exporting = true
         exportProgress = 0
         return try {
             // The export lays its own background — the clip, or the backdrop —
             // so the card it is handed is always the bare one.
-            val overlay = lyricsCardPainter(context, request, story, showLogo, transparent = true)
-            exportLyricsVideo(context, request, clip, overlay, portrait = story) { progress ->
+            val overlay = lyricsCardPainter(context, request, story, showLogo, transparent = true, storyGlow = storyGlow)
+            val first = exportLyricsVideo(context, request, clip, overlay, portrait = story, profile = profile, audioUri = audioUri) { progress ->
                 exportProgress = progress
-            }?.also { exported = look to it }
+            }
+            val file = first ?: run {
+                // Some phones cannot encode the selected size/rate. Retry a
+                // conservative mobile profile; tell the user what actually saved.
+                exportProgress = 0
+                val fallback = exportLyricsVideo(
+                    context, request, clip, overlay, portrait = story,
+                    profile = LyricsClipProfile.COMPATIBLE, audioUri = audioUri,
+                ) { exportProgress = it }
+                compatibleFallback = fallback != null
+                fallback
+            }
+            file?.also { exported = look to it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
         } finally {
             exporting = false
             exportProgress = null
@@ -208,10 +237,12 @@ internal fun AndroidLyricsShareSheet(
                 ),
                 selectedIndex = if (asVideo && videoPossible) 0 else 1,
                 onSelect = {
-                    haptics.play(Haptic.Tap)
-                    asVideo = it == 0
+                    if (!busy) {
+                        haptics.play(Haptic.Tap)
+                        asVideo = it == 0
+                    }
                 },
-                disabled = if (videoPossible) emptySet() else setOf(0),
+                disabled = if (busy) setOf(0, 1) else if (videoPossible) emptySet() else setOf(0),
             )
 
             if (asVideo && videoPossible) {
@@ -223,9 +254,9 @@ internal fun AndroidLyricsShareSheet(
                 SegmentedControl(
                     options = choices.map { stringResource(it.label) },
                     selectedIndex = choices.indexOf(background).coerceAtLeast(0),
-                    onSelect = { background = choices[it] },
+                    onSelect = { if (!busy) background = choices[it] },
                     disabled = choices.withIndex()
-                        .filter { (_, choice) -> choice.source != null && choice.source !in clips }
+                        .filter { (_, choice) -> busy || (choice.source != null && choice.source !in clips) }
                         .mapTo(HashSet()) { it.index },
                 )
             }
@@ -260,18 +291,84 @@ internal fun AndroidLyricsShareSheet(
                 Box(modifier = preview, contentAlignment = Alignment.Center) {
                     CanvasArtworkPlayer(
                         canvas = clip,
-                        isPlaying = true,
+                        isPlaying = !busy,
                         modifier = Modifier.matchParentSize().blur(PREVIEW_BLUR),
                     )
                     // As dark as the export's: about the player's own backdrop.
                     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = CLIP_SCRIM)))
-                    CardPreview(painter, bitmap, timeline.takeIf { isVideo }, Modifier.matchParentSize())
+                    CardPreview(painter, bitmap, timeline.takeIf { isVideo && !busy }, Modifier.matchParentSize(), profile.framesPerSecond)
                     if (exporting) ExportSpinner(exportProgress)
                 }
             } else {
                 Box(modifier = preview, contentAlignment = Alignment.Center) {
-                    CardPreview(painter, bitmap, timeline.takeIf { isVideo }, Modifier.matchParentSize())
+                    CardPreview(painter, bitmap, timeline.takeIf { isVideo && !busy }, Modifier.matchParentSize(), profile.framesPerSecond)
                     if (exporting) ExportSpinner(exportProgress)
+                }
+            }
+
+            if (isVideo) {
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.glowtune_clip_1080),
+                        stringResource(R.string.glowtune_clip_720),
+                    ),
+                    selectedIndex = profile.ordinal,
+                    onSelect = { if (!busy) profile = LyricsClipProfile.entries[it] },
+                    disabled = if (busy) setOf(0, 1) else emptySet(),
+                )
+                Text(
+                    text = stringResource(
+                        if (clip == null) R.string.glowtune_clip_format_note
+                        else R.string.glowtune_clip_canvas_note,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.75f),
+                )
+                if (compatibleFallback) {
+                    Text(
+                        stringResource(R.string.glowtune_clip_fallback),
+                        color = Color.White.copy(alpha = 0.9f),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                if (timeline != null) {
+                    ShareAction(
+                        label = stringResource(
+                            if (audioUri == null) R.string.glowtune_clip_audio
+                            else R.string.glowtune_clip_remove_audio,
+                        ),
+                        icon = Icons.Rounded.IosShare,
+                        accent = false,
+                        plainFill = PlainFill,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            if (audioUri != null) audioUri = null
+                            else chooseAudio.launch(arrayOf("audio/*"))
+                        },
+                    )
+                    Text(
+                        text = stringResource(
+                            if (audioUri == null) R.string.glowtune_clip_silent
+                            else R.string.glowtune_clip_audio_note,
+                        ),
+                        color = Color.White.copy(alpha = 0.75f),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (story) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(PlainFill)
+                            .toggleable(value = storyGlow, enabled = !busy, role = Role.Switch) {
+                                storyGlow = it
+                            }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.glowtune_clip_glow), modifier = Modifier.weight(1f), color = Color.White)
+                        IosSwitch(checked = storyGlow, onCheckedChange = null)
+                    }
                 }
             }
 
@@ -280,7 +377,7 @@ internal fun AndroidLyricsShareSheet(
                 label = stringResource(if (story) R.string.lyrics_share_story_revert else R.string.lyrics_share_story),
                 icon = if (story) Icons.Rounded.Image else ImageVector.vectorResource(R.drawable.ic_instagram),
                 accent = false,
-                enabled = image != null,
+                enabled = image != null && !busy,
                 plainFill = PlainFill,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
@@ -296,6 +393,7 @@ internal fun AndroidLyricsShareSheet(
                     .background(PlainFill)
                     .toggleable(
                         value = showLogo,
+                        enabled = !busy,
                         role = Role.Switch,
                         onValueChange = {
                             haptics.play(Haptic.Tap)
@@ -317,10 +415,43 @@ internal fun AndroidLyricsShareSheet(
 
             if (failed) {
                 Text(
-                    text = stringResource(R.string.couldnt_draw_picture),
+                    text = stringResource(if (isVideo) R.string.glowtune_clip_failed else R.string.couldnt_draw_picture),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
+                )
+            }
+
+            if (isVideo && story) {
+                ShareAction(
+                    label = stringResource(R.string.glowtune_clip_share_instagram),
+                    icon = ImageVector.vectorResource(R.drawable.ic_instagram),
+                    accent = true,
+                    enabled = image != null && !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        haptics.play(Haptic.Tap)
+                        saving = true
+                        scope.launch {
+                            try {
+                                val video = videoFile()
+                                if (video == null) {
+                                    failed = true
+                                } else {
+                                    // Even if this Instagram release refuses a direct
+                                    // Stories intent, the user can select the saved
+                                    // local clip from its own Story media picker.
+                                    if (!saved) saved = saveVideoToGallery(context, video, request.song.title)
+                                    if (!shareClipToInstagram(context, video)) failed = true
+                                }
+                            } finally { saving = false }
+                        }
+                    },
+                )
+                Text(
+                    text = stringResource(R.string.glowtune_clip_instagram_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.75f),
                 )
             }
 
@@ -397,9 +528,9 @@ internal fun AndroidLyricsShareSheet(
                                     failed = true
                                     saved = false
                                 } else {
-                                    context.startActivity(
-                                        Intent.createChooser(send, context.getString(R.string.share_your_lyrics)),
-                                    )
+                                    runCatching {
+                                        context.startActivity(Intent.createChooser(send, context.getString(R.string.share_your_lyrics)))
+                                    }.onFailure { failed = true }
                                 }
                             }
                         }
@@ -477,27 +608,41 @@ private fun CardPreview(
     card: Bitmap,
     timeline: ShareTimeline?,
     modifier: Modifier,
+    framesPerSecond: Int,
 ) {
     val description = stringResource(R.string.your_lyrics_card)
     if (painter == null || timeline == null) {
         Image(bitmap = card.asImageBitmap(), contentDescription = description, modifier = modifier)
         return
     }
+    val foreground = com.music.bitchord.ui.rememberIsForeground()
     var elapsedNanos by remember(painter, timeline) { mutableLongStateOf(0L) }
-    LaunchedEffect(painter, timeline) {
+    LaunchedEffect(painter, timeline, framesPerSecond, foreground) {
+        if (!foreground) return@LaunchedEffect
         val start = withFrameNanos { it }
         val lengthNanos = ((timeline.durationMs + PREVIEW_REST_MS).coerceAtLeast(1L)) * 1_000_000L
-        while (true) withFrameNanos { elapsedNanos = (it - start) % lengthNanos }
+        // A 120 Hz phone need not draw 120 expensive software lyric frames.
+        // Match the chosen export cadence; use the actual elapsed clock.
+        val frameNanos = 1_000_000_000L / framesPerSecond
+        while (true) withFrameNanos {
+            val elapsed = (it - start) % lengthNanos
+            val snapped = (elapsed / frameNanos) * frameNanos
+            if (elapsedNanos != snapped) elapsedNanos = snapped
+        }
     }
+    // Preview occupies a small fraction of the phone screen. Draw the exact
+    // export scene into a 360px buffer instead of rasterising 1080p every frame.
     val previewBitmap = remember(painter) {
-        Bitmap.createBitmap(painter.width, painter.height, Bitmap.Config.ARGB_8888)
+        val w = minOf(painter.width, 360)
+        Bitmap.createBitmap(w, (painter.height.toLong() * w / painter.width).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
     }
+    val previewImage = remember(previewBitmap) { previewBitmap.asImageBitmap() }
     Canvas(modifier.semantics { contentDescription = description }) {
         val elapsedUs = elapsedNanos / 1000L
         val at = timeline.trackMsAt(elapsedUs)
-        painter.render(at, previewBitmap)
+        painter.renderScaled(at, previewBitmap)
         drawImage(
-            image = previewBitmap.asImageBitmap(),
+            image = previewImage,
             dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
             filterQuality = FilterQuality.Low,
         )
@@ -521,4 +666,4 @@ private val PREVIEW_BLUR = 10.dp
 
 /** One fill for the sheet's plain controls: the story button, Save and the logo row. */
 private val PlainFill = Color.White.copy(alpha = 0.10f)
-private const val LYRICS_FILE_PREFIX = "bitchord-lyrics"
+private const val LYRICS_FILE_PREFIX = "glowtune-lyrics"

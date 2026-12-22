@@ -821,7 +821,20 @@
     <string name="lyrics_share_gradient">Gradient</string>
     <string name="lyrics_share_apple_canvas" translatable="false">Apple</string>
     <string name="lyrics_share_spotify_canvas" translatable="false">Spotify</string>
-    <string name="lyrics_share_show_logo">Show BitChord logo</string>
+    <string name="lyrics_share_show_logo">Show GlowTune logo</string>
+    <string name="glowtune_clip_1080">1080p · 30 fps</string>
+    <string name="glowtune_clip_720">720p · 60 fps</string>
+    <string name="glowtune_clip_format_note">Phone-ready MP4. Preview uses the same lyrics layout as the saved video.</string>
+    <string name="glowtune_clip_canvas_note">Phone-ready MP4. Motion artwork keeps its source frame rate when lower.</string>
+    <string name="glowtune_clip_fallback">Saved using the compatible 720p · 30 fps profile.</string>
+    <string name="glowtune_clip_failed">Could not export or share the clip. Try 720p or remove audio and try again.</string>
+    <string name="glowtune_clip_audio">Add your audio (optional)</string>
+    <string name="glowtune_clip_remove_audio">Remove audio</string>
+    <string name="glowtune_clip_silent">Silent clip. Add music using Instagram, or select audio that you own or have permission to share.</string>
+    <string name="glowtune_clip_audio_note">Choose the same full recording for synced lyrics. Only export audio you have permission to share.</string>
+    <string name="glowtune_clip_glow">Glow on exported story</string>
+    <string name="glowtune_clip_share_instagram">Instagram Story</string>
+    <string name="glowtune_clip_instagram_note">Open Stories when supported. If Instagram does not open the editor, save the clip and select it in Stories.</string>
     <string name="listening_shape">Your listening pattern</string>
     <string name="member_since">Member since</string>
     <string name="member_since_value">Member since %1$s</string>
@@ -1205,6 +1218,8 @@
 
     <string name="loudness_lufs">%1$s LUFS</string>
 
+    <string name="glowtune_conversation_lyrics">GlowTune lyrics</string>
+    <string name="glowtune_conversation_lyrics_subtitle">Animated chat bubbles, kinetic words and neon edges</string>
     <string name="blur_unfocused_lyrics">Blur unfocused lyrics</string>
 
     <string name="blur_unfocused_lyrics_subtitle">Keeps the spotlight on the current line</string>
